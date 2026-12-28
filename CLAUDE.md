@@ -10,7 +10,11 @@ Compact CLI for AI agents, in Rust. Everything in this repository is in English.
 <!-- jitu:start -->
 ## jt
 
-Prefer `jt` over ls, find, grep, cat, head, tail and sed, and use `jt run --` for builds and tests.
+You MUST use `jt` instead of ls, find, grep, cat, head, tail and sed, and MUST run builds and tests with `jt run --`. These rules are not optional:
+
+1. One command per tool call. Never chain with `;` or `&&`.
+2. Never feed a heredoc to python or cat. Create files with your file tool.
+3. Change files with `jt edit` or `jt sub`, never with a throwaway script.
 
 ```
 jt (jitu): compact file and build tool, same syntax on Windows, Linux, macOS.
@@ -18,12 +22,13 @@ jt (jitu): compact file and build tool, same syntax on Windows, Linux, macOS.
 jt ls [dir] [--depth N] [--all]        tree (depth 2), respects .gitignore
 jt find <glob> [dir] [--type f|d]      glob without "/" matches names
 jt has <program|path>...               exists? never reads content; exit 1 if missing
-jt grep <text> [path]... [-i] [-C N] [--files] [--glob G] [--regex]
+jt grep <text> [path]... [-i] [-C N] [--files]
+       [--glob G] [--exclude G]... [--regex]
 jt read <file>[:from[-to]]... [--tail N]   numbered lines
 jt wc <path>...                        lines, bytes, name; total
 jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
        [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
-jt run [--tail N] [--timeout S] -- <program> [args]
+jt run [--tail N] [--timeout S] [--env A=1]... -- <program> [args]
                                        only errors, warnings, tail; full log saved
 jt edit <file> [--from F] [--write]    several edits, all or nothing; blocks on stdin:
                                        @@old, lines, @@new, lines, @@end
@@ -37,7 +42,8 @@ jt sys                                 OS, CPUs, free RAM, GPU
 jt kill <pid>... [--write] [--force]   previews until --write
 jt up [package]... [--write]           list outdated; upgrade the named ones
 jt sleep <seconds>                     wait, up to 3600
-jt init [--agent agents|claude|gemini|all] [--write]
+jt init [--agent agents|claude|gemini|all] [--write] [--hook]
+jt hook                                Claude Code PreToolUse check (init --hook)
 
 Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
 sub only previews until --write. Use --expect N to guard the match count.
