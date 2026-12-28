@@ -12,24 +12,22 @@ pub struct Args {
 }
 
 /// Bytes below `path`; links are not followed, ignored files count.
+/// A stack rather than recursion, so depth cannot overflow.
 fn total(path: &Path) -> u64 {
-    let meta = match path.symlink_metadata() {
-        Ok(meta) => meta,
-        Err(e) => {
-            eprintln!("warning: skipped: {}: {e}", path.display());
-            return 0;
-        }
-    };
-    if !meta.is_dir() {
-        return meta.len();
-    }
-    match std::fs::read_dir(path) {
-        Ok(entries) => entries.flatten().map(|e| total(&e.path())).sum(),
-        Err(e) => {
-            eprintln!("warning: skipped: {}: {e}", path.display());
-            0
+    let mut todo = vec![path.to_path_buf()];
+    let mut sum = 0;
+    let skipped = |p: &Path, e: std::io::Error| eprintln!("warning: skipped: {}: {e}", p.display());
+    while let Some(path) = todo.pop() {
+        match path.symlink_metadata() {
+            Ok(meta) if meta.is_dir() => match std::fs::read_dir(&path) {
+                Ok(entries) => todo.extend(entries.flatten().map(|e| e.path())),
+                Err(e) => skipped(&path, e),
+            },
+            Ok(meta) => sum += meta.len(),
+            Err(e) => skipped(&path, e),
         }
     }
+    sum
 }
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {

@@ -1,6 +1,6 @@
 use crate::base::error::JtError;
 use crate::base::output::{clip, Found, Global};
-use crate::base::text::{read_utf8, BOM};
+use crate::base::text::{read_text, BOM};
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -38,7 +38,7 @@ fn one(target: &str, tail: Option<usize>, g: &Global) -> Result<(Vec<String>, bo
         let msg = format!("not a file: {path}");
         return Err(JtError::io("NOT_FOUND", msg, "jt find <name>  (look up the right path)"));
     }
-    let Some(text) = read_utf8(&full)? else {
+    let Ok(text) = read_text(&full)? else {
         let msg = format!("{path} is binary or not UTF-8");
         return Err(JtError::refused("BINARY", msg, "use a tool made for this format"));
     };

@@ -21,14 +21,15 @@ type Manager = (&'static str, &'static [&'static str], &'static [&'static str]);
 const MANAGERS: &[Manager] = &[
     ("winget", &["upgrade"], &["upgrade", "--exact", "--id"]),
     ("brew", &["outdated"], &["upgrade"]),
-    ("apt-get", &["-s", "upgrade"], &["install", "--only-upgrade", "-y"]),
+    ("apt-get", &["-s", "upgrade"], &["install", "--only-upgrade", "--no-remove", "-y"]),
     ("dnf", &["check-update"], &["upgrade", "-y"]),
 ];
 
-/// A package name can never be read as an option.
+/// Never an option, a path, or apt's "name-" (which removes the package).
 fn valid(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_alphanumeric())
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || "._+-@/".contains(c))
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "._+-@".contains(c))
+        && !name.ends_with('-')
 }
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {

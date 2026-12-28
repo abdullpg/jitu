@@ -31,7 +31,9 @@ pub fn run(args: Args, _: &Global) -> Result<Found, JtError> {
             .iter()
             .find(|p| p.pid == pid)
             .ok_or_else(|| JtError::io("NOT_FOUND", format!("no process {pid}"), "jt ps <name>"))?;
-        targets.push(found);
+        if !targets.iter().any(|t: &&ps::Process| t.pid == pid) {
+            targets.push(found);
+        }
     }
     let mut lines = Vec::new();
     if !args.write {
@@ -50,7 +52,8 @@ pub fn run(args: Args, _: &Global) -> Result<Found, JtError> {
                 c
             };
             if !command.output().is_ok_and(|o| o.status.success()) {
-                let msg = format!("could not kill {pid} {name}");
+                let done = lines.join(", ");
+                let msg = format!("could not kill {pid} {name}; already done: [{done}]");
                 return Err(JtError::io("KILL", msg, "check permissions, or add --force"));
             }
             lines.push(format!("killed {pid} {name}"));

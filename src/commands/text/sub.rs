@@ -8,7 +8,7 @@ use similar::TextDiff;
 use crate::base::error::JtError;
 use crate::base::filter::Filter;
 use crate::base::output::{clip, Found, Global};
-use crate::base::text::{any_newline, matcher, read_utf8, write_atomic, BOM};
+use crate::base::text::{any_newline, matcher, read_utf8, refuse_msys_path, write_atomic, BOM};
 use crate::base::walk::{walk, Options};
 
 #[derive(clap::Args)]
@@ -111,9 +111,20 @@ fn replace(body: &str, old: &str, new: &str, regex: bool) -> Result<(usize, Stri
     } else {
         any_newline(&old)?
     };
-    let hits = re.find_iter(&text).count();
+    // "^" also matches after the final newline, where there is no line.
+    let phantom =
+        |start: usize, end: usize| start == end && start == text.len() && text.ends_with('\n');
+    let hits = re.find_iter(&text).filter(|m| !phantom(m.start(), m.end())).count();
     let replaced = if regex {
-        re.replace_all(&text, new.as_str()).into_owned()
+        re.replace_all(&text, |found: &Captures| {
+            let mut out = String::new();
+            let whole = found.get(0).expect("group 0");
+            if !phantom(whole.start(), whole.end()) {
+                found.expand(&new, &mut out);
+            }
+            out
+        })
+        .into_owned()
     } else if mixed {
         re.replace_all(&text, |found: &Captures| {
             // Follow the ending of the line the match starts on.
@@ -163,6 +174,9 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     if args.old_file.as_deref() == Some("-") && args.new_file.as_deref() == Some("-") {
         return Err(JtError::usage("stdin can only be used once", "put one of them in a file"));
     }
+    for text in &args.args[..args.args.len() - 1] {
+        refuse_msys_path(text)?;
+    }
     let mut positional = args.args.into_iter();
     let mut old = source(g, args.old_file.as_deref(), &mut positional)?;
     let mut new = source(g, args.new_file.as_deref(), &mut positional)?;
@@ -182,7 +196,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let (mut changes, mut total, mut files, mut skipped) = (Vec::new(), 0, 0, 0);
     for entry in walk(g, &path, opt)? {
         let ignored = entry.is_dir || (entry.is_link && entry.depth > 0);
-        if ignored || filter.as_ref().is_some_and(|f| !f.matches(&entry.rel)) {
+        if ignored || filter.as_ref().is_some_and(|f| !f.matches(&entry.rel, &path)) {
             continue;
         }
         let text = match read_utf8(&entry.path) {

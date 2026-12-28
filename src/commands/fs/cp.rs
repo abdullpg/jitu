@@ -30,24 +30,28 @@ fn same_file(a: &Path, b: &Path) -> bool {
 }
 
 /// List what would be copied; links inside a directory are not followed.
+/// A stack rather than recursion, so depth cannot overflow.
 fn plan(
     from: &Path,
     to: &Path,
     dirs: &mut Vec<PathBuf>,
     files: &mut Vec<(PathBuf, PathBuf)>,
 ) -> std::io::Result<()> {
-    if !from.is_dir() {
-        files.push((from.to_path_buf(), to.to_path_buf()));
-        return Ok(());
-    }
-    dirs.push(to.to_path_buf());
-    for entry in std::fs::read_dir(from)? {
-        let entry = entry?;
-        if entry.file_type()?.is_symlink() {
-            eprintln!("warning: skipped link: {}", entry.path().display());
+    let mut todo = vec![(from.to_path_buf(), to.to_path_buf())];
+    while let Some((from, to)) = todo.pop() {
+        if !from.is_dir() {
+            files.push((from, to));
             continue;
         }
-        plan(&entry.path(), &to.join(entry.file_name()), dirs, files)?;
+        for entry in std::fs::read_dir(&from)? {
+            let entry = entry?;
+            if entry.file_type()?.is_symlink() {
+                eprintln!("warning: skipped link: {}", entry.path().display());
+                continue;
+            }
+            todo.push((entry.path(), to.join(entry.file_name())));
+        }
+        dirs.push(to);
     }
     Ok(())
 }
@@ -62,6 +66,10 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     if meta.is_dir() && !args.recursive {
         let msg = format!("{} is a directory", args.from);
         return Err(JtError::refused("DIRECTORY", msg, "add -r to copy it"));
+    }
+    if args.to.ends_with(['/', '\\']) && !to.is_dir() && !meta.is_dir() {
+        let e = std::io::Error::from(std::io::ErrorKind::NotFound);
+        return Err(io("NOT_FOUND", &args.to, e));
     }
     if to.is_dir() {
         if let Some(name) = from.file_name() {
@@ -90,6 +98,13 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
         if meta.is_ok() && !args.force {
             let msg = format!("{shown} exists; nothing was copied");
             return Err(JtError::refused("EXISTS", msg, "add --force to overwrite"));
+        }
+    }
+    // A link already inside the destination would lead the copy elsewhere.
+    for dir in &dirs {
+        if dir.symlink_metadata().is_ok_and(|m| m.is_symlink()) {
+            let msg = format!("{} is a link; nothing was copied", dir.display());
+            return Err(JtError::refused("LINK", msg, "remove the link or choose another name"));
         }
     }
     for dir in &dirs {

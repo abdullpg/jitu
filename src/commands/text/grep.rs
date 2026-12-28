@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use crate::base::error::JtError;
 use crate::base::filter::Filter;
 use crate::base::output::{clip_at, Found, Global};
-use crate::base::text::{matcher, read_utf8, BOM};
+use crate::base::text::{matcher, read_text, refuse_msys_path, BOM};
 use crate::base::walk::{walk, Options};
 
 #[derive(clap::Args)]
@@ -30,9 +30,14 @@ pub struct Args {
 }
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
+    refuse_msys_path(&args.pattern)?;
+    if args.pattern.contains('\n') {
+        let msg = "grep matches one line at a time";
+        return Err(JtError::usage(msg, "search for one of the lines, with -C for context"));
+    }
     let re = matcher(&args.pattern, args.regex, args.ignore_case)?;
     let filter = args.glob.as_deref().map(Filter::new).transpose()?;
-    let mut out = Vec::new();
+    let (mut out, mut unreadable) = (Vec::new(), 0);
     let mut entries = Vec::new();
     for path in &args.paths {
         entries.extend(walk(g, path, Options { hidden: true, ..Options::default() })?);
@@ -42,18 +47,27 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     entries.retain(|e| seen.insert(e.rel.clone()));
     for entry in entries {
         let skipped = entry.is_dir || (entry.is_link && entry.depth > 0);
-        if skipped || filter.as_ref().is_some_and(|f| !f.matches(&entry.rel)) {
+        if skipped
+            || filter.as_ref().is_some_and(|f| !args.paths.iter().any(|p| f.matches(&entry.rel, p)))
+        {
             continue;
         }
-        let text = match read_utf8(&entry.path) {
-            Ok(Some(text)) => text,
-            // A file named directly that cannot be read is an error.
+        let text = match read_text(&entry.path) {
+            Ok(Ok(text)) => text,
+            // A file named directly that cannot be searched is an error.
+            Ok(Err(_)) if entry.depth == 0 => {
+                let msg = format!("{} is binary or not UTF-8", entry.rel);
+                return Err(JtError::refused("BINARY", msg, "jt info  (see what it is)"));
+            }
             Err(e) if entry.depth == 0 => return Err(e),
             Err(e) => {
                 eprintln!("warning: skipped: {}", e.msg);
                 continue;
             }
-            Ok(None) => continue,
+            Ok(Err(text_file)) => {
+                unreadable += usize::from(text_file);
+                continue;
+            }
         };
         let lines: Vec<&str> = text.trim_start_matches(BOM).lines().collect();
         let hits: Vec<usize> = (0..lines.len()).filter(|&i| re.is_match(lines[i])).collect();
@@ -79,5 +93,9 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
             next = next.max(to);
         }
     }
-    Ok(out.into())
+    let found = !out.is_empty();
+    if unreadable > 0 {
+        out.push(format!("{unreadable} files skipped (not UTF-8)"));
+    }
+    Ok(Found::new(out, found))
 }

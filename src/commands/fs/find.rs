@@ -20,7 +20,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let lines: Vec<String> = walk(g, &args.dir, opt)?
         .into_iter()
         .filter(|e| args.kind.as_deref().is_none_or(|k| (k == "d") == e.is_dir))
-        .filter(|e| filter.matches(&e.rel))
+        .filter(|e| filter.matches(&e.rel, &args.dir))
         .map(|e| if e.is_dir { format!("{}/", e.rel) } else { e.rel })
         .collect();
     Ok(lines.into())

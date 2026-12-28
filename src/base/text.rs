@@ -40,6 +40,41 @@ pub fn read_utf8(path: &Path) -> Result<Option<String>, JtError> {
     Ok(String::from_utf8(bytes).ok().filter(|s| !s.contains('\0')))
 }
 
+/// For reading only: like `read_utf8`, and UTF-16 with a BOM is decoded.
+/// `Err(true)` in the result means a text file in some other encoding.
+pub fn read_text(path: &Path) -> Result<Result<String, bool>, JtError> {
+    let bytes = std::fs::read(path).map_err(|e| {
+        JtError::io("READ", format!("{}: {e}", path.display()), "check the path and permissions")
+    })?;
+    let wide = match bytes.get(..2) {
+        Some([0xff, 0xfe]) => Some(u16::from_le_bytes as fn([u8; 2]) -> u16),
+        Some([0xfe, 0xff]) => Some(u16::from_be_bytes as fn([u8; 2]) -> u16),
+        _ => None,
+    };
+    if let Some(unit) = wide {
+        let units = bytes[2..].as_chunks::<2>().0.iter().map(|&c| unit(c));
+        return Ok(char::decode_utf16(units).collect::<Result<String, _>>().map_err(|_| true));
+    }
+    if bytes.contains(&0) {
+        return Ok(Err(false));
+    }
+    Ok(String::from_utf8(bytes).map_err(|_| true))
+}
+
+/// Git Bash turns an argument like "/api" into "C:/Program Files/Git/api"
+/// before jt sees it. Writing or searching that would be silently wrong.
+pub fn refuse_msys_path(text: &str) -> Result<(), JtError> {
+    let var = |name| std::env::var(name).unwrap_or_default();
+    let exe = var("EXEPATH").replace('\\', "/");
+    let root = exe.trim_end_matches('/').trim_end_matches("/bin").trim_end_matches("/usr");
+    let on = !var("MSYSTEM").is_empty() && std::env::var_os("MSYS_NO_PATHCONV").is_none();
+    if on && !root.is_empty() && text.starts_with(&format!("{root}/")) {
+        let msg = format!("Git Bash rewrote an argument to {text}");
+        return Err(JtError::usage(msg, "prefix the command with MSYS_NO_PATHCONV=1"));
+    }
+    Ok(())
+}
+
 /// Create or atomically replace a file, keeping its permissions.
 pub fn write_atomic(path: &Path, content: &str) -> std::io::Result<()> {
     if !path.exists() {

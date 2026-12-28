@@ -18,11 +18,16 @@ pub fn which(program: &str, root: &Path) -> Option<PathBuf> {
     let dirs: Vec<PathBuf> = if program.contains(['/', '\\']) {
         vec![root.to_path_buf()]
     } else {
-        std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default()
+        // An empty or "." entry would pick up programs planted in the current folder.
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        std::env::split_paths(&path).filter(|d| d.is_absolute()).collect()
     };
-    let endings: &[&str] = match cfg!(windows) && Path::new(program).extension().is_none() {
-        true => &[".exe", ".cmd", ".bat"],
-        false => &[""],
+    let ext = Path::new(program).extension().map(|e| e.to_ascii_lowercase());
+    let endings: &[&str] = match ext.as_ref().and_then(|e| e.to_str()) {
+        _ if !cfg!(windows) => &[""],
+        Some("exe" | "cmd" | "bat") => &[""],
+        None => &[".exe", ".cmd", ".bat"],
+        Some(_) => &[".exe", ".cmd", ".bat", ""],
     };
     dirs.iter()
         .flat_map(|d| endings.iter().map(move |end| d.join(format!("{program}{end}"))))

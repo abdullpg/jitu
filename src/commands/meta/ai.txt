@@ -27,6 +27,11 @@ Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
 sub only previews until --write. Use --expect N to guard the match count.
 For quotes or multi-line text use --old-file / --new-file.
 Put -- before text that starts with "-".
+Git Bash rewrites arguments that start with "/": prefix MSYS_NO_PATHCONV=1.
+Windows PowerShell 5.1 drops quotes and non-ASCII from arguments and pipes:
+put such text in a UTF-8 file (--old-file, --new-file, --from).
+find, grep, wc and sub skip what .gitignore excludes. --root is not a sandbox.
+In --regex text, "\n" matches any line break; "\r" never matches.
 One command per call: do not chain with ";" or "&&". Make separate calls,
 and use the multi-file forms of read and grep.
 

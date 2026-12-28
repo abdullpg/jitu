@@ -25,10 +25,18 @@ pub struct Args {
     command: Vec<String>,
 }
 
-const NOTABLE: &str = r"(?i)\b(errors?|warnings?|failed|failure|panicked|exception)\b|error\[";
+const NOTABLE: &str = concat!(
+    r"(?i)\b(errors?|warnings?|failed|failure|failing|panicked|exception)\b|error\[",
+    r"|(?-i:\bFAIL\b|\w+(Error|Exception)\b)|npm ERR!|undefined reference|segmentation fault",
+    r"|command not found|^Traceback|^panic:|^fatal:|^E\s+assert|^\S+\.go:\d+:\d+:",
+);
 
-/// Success summaries such as "0 failed" are not findings.
-const CLEAN: &str = r"(?i)\b0 (errors?|warnings?|failed|failures?)\b";
+/// Clean summaries and names that merely contain a keyword are not findings.
+const CLEAN: &str = concat!(
+    r"(?i)\b(0|no) (errors?|warnings?|failed|failures?)\b",
+    r"|\b(errors?|warnings?|failed|failures?)\s*[:=]\s*0\b",
+    r"|^test .* \.\.\. ok$|^\s*Compiling .*",
+);
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let fail = |e: std::io::Error| JtError::io("LOG", e.to_string(), "check the temp directory");
@@ -76,7 +84,11 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let bytes = std::fs::read(&path).map_err(fail)?;
     let ansi = Regex::new(r"\x1b\[[0-9;?]*[A-Za-z]").expect("valid pattern");
     let text = ansi.replace_all(&String::from_utf8_lossy(&bytes), "").into_owned();
-    let all: Vec<&str> = text.lines().collect();
+    // Progress bars redraw with "\r"; only the last state of a line matters.
+    let all: Vec<&str> = text
+        .lines()
+        .map(|l| l.rsplit('\r').find(|part| !part.trim().is_empty()).unwrap_or(""))
+        .collect();
     let notable = Regex::new(NOTABLE).expect("valid pattern");
 
     let clean = Regex::new(CLEAN).expect("valid pattern");
@@ -88,9 +100,11 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     if timed_out {
         lines.push(format!("timed out after {}s", args.timeout.unwrap_or_default()));
     }
-    let tail_from = all.len().saturating_sub(args.tail);
-    // Room left for matches so the tail is never cut off by --limit.
-    let room = g.limit.get().saturating_sub(args.tail + 3);
+    // Everything has to fit in --limit: paging would run the program again.
+    let spare = g.limit.get().saturating_sub(lines.len() + 1);
+    let tail_from = all.len() - args.tail.min(spare.saturating_sub(1)).min(all.len());
+    // One line stays free for "more matching lines".
+    let room = spare.saturating_sub(all.len() - tail_from + 1);
     let mut keep = vec![false; tail_from];
     for i in 0..tail_from {
         if notable.is_match(&clean.replace_all(all[i], "")) {

@@ -5,7 +5,7 @@ use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
 
 use crate::base::error::JtError;
-use crate::base::output::{emit, Found, Global};
+use crate::base::output::{emit, printable, Found, Global};
 use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
 use crate::commands::meta::{help, init};
 use crate::commands::proc::{kill, ps, up};
@@ -113,8 +113,10 @@ pub fn run() -> ExitCode {
         }
         Err(e) => {
             let text = e.to_string();
-            let first = text.lines().next().unwrap_or("invalid arguments");
-            let msg = first.strip_prefix("error: ").unwrap_or(first);
+            let head: Vec<&str> =
+                text.lines().take_while(|l| !l.trim().is_empty()).map(str::trim).collect();
+            let first = head.join(" ");
+            let msg = first.strip_prefix("error: ").unwrap_or(&first);
             Err(JtError::usage(msg, "jt <command> --help"))
         }
     };
@@ -124,7 +126,7 @@ pub fn run() -> ExitCode {
             ExitCode::from(out.exit)
         }
         Err(e) => {
-            eprintln!("error[{}]: {}\nfix: {}", e.code, e.msg, e.fix);
+            eprintln!("error[{}]: {}\nfix: {}", e.code, printable(&e.msg), e.fix);
             ExitCode::from(e.exit)
         }
     }

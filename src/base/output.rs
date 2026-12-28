@@ -61,11 +61,16 @@ pub fn clip(line: &str) -> String {
     clip_at(line, 0)
 }
 
+/// Text from files and programs must not drive the terminal.
+pub fn printable(line: &str) -> String {
+    line.chars().map(|c| if c.is_control() && c != '\t' { '\u{fffd}' } else { c }).collect()
+}
+
 pub fn emit(lines: &[String], g: &Global) {
     let total = lines.len();
     let start = g.offset.min(total);
     let end = start.saturating_add(g.limit.get()).min(total);
-    let page = &lines[start..end];
+    let page: Vec<String> = lines[start..end].iter().map(|l| printable(l)).collect();
     let next = (end < total).then_some(end);
     // A closed pipe (e.g. `| head`) is not an error.
     let mut out = std::io::stdout().lock();
@@ -74,7 +79,7 @@ pub fn emit(lines: &[String], g: &Global) {
         let _ = writeln!(out, "{body}");
         return;
     }
-    for line in page {
+    for line in &page {
         let _ = writeln!(out, "{line}");
     }
     if let Some(next) = next {
