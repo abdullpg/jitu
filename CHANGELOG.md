@@ -2,8 +2,12 @@
 
 ## 0.2.0 (2026-12-28)
 
+- New commands `edit`, `cp`, `mkdir`, `rm`, `info`, `size`, `ps`, `kill`, `up`, `sys`, `wc`, `sleep`.
+- `run --timeout` stops the program and what it started (exit 124).
+- `grep` takes several paths.
+- The guide asks agents for one command per call.
 - Faster directory walks, `size`, binary skipping and large results.
-- New command `sys`; `ps --sort cpu`.
+
 Fixes from an audit:
 
 - `up` refuses names that would remove a package or name a file.
@@ -16,12 +20,6 @@ Fixes from an audit:
 - `grep` and `read` handle UTF-16; unreadable files are reported.
 - `run` notices more failures and always fits `--limit`.
 - Git Bash path rewriting is refused instead of written.
-- New command `edit`: several exact line blocks in one file, all or nothing.
-- New commands `cp`, `mkdir`, `rm`, `info`, `size`, `ps`, `kill`, `up`.
-- `run --timeout` stops the program and what it started (exit 124).
-- New commands `wc` and `sleep`.
-- `grep` takes several paths.
-- The guide asks agents for one command per call.
 
 ## 0.1.1 (2026-12-28)
 
