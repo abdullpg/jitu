@@ -7,7 +7,7 @@ A compact CLI for AI coding agents (and people): find, read, replace and run wit
 ## Install
 
 ```
-cargo install --path .
+cargo install --git https://github.com/abdullpg/jitu
 ```
 
 ## Use
@@ -40,7 +40,7 @@ Any agent that can run a shell command can use `jt`; `jt help --ai` prints the g
 
 ## Status
 
-Early. Tested on Windows x86_64 only; other platforms wait for CI.
+Early. CI tests Windows, Linux and macOS on x86_64 and ARM64. Not published to crates.io yet.
 
 ## License
 

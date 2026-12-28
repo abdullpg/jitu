@@ -3,6 +3,7 @@ name = "jitu"
 version = "0.1.0"
 edition = "2021"
 description = "Compact CLI for AI agents: ls, find, grep, read, sub, run"
+repository = "https://github.com/abdullpg/jitu"
 license = "Apache-2.0"
 readme = "README.md"
 
