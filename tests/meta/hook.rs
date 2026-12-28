@@ -51,6 +51,8 @@ fn allows_ordinary_commands() {
         "find . -exec rm {} \\; -o -name x \\;",
         "Get-Process | Select-Object Name,@{n='MB';e={1; 2; 3}}",
         "a 2>&1 && b &",
+        "[[ -f a && -f b && -f c ]] && cargo test",
+        "grep -c '[[:alpha:]]' f && ls [[:upper:]]*",
     ];
     for command in allowed {
         assert_eq!(check(command), 0, "{command}");

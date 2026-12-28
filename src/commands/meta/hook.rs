@@ -48,6 +48,15 @@ fn read_shell(command: &str) -> Shell {
                 i += 1;
             }
             (Some('"'), _) => {}
+            // "&&" inside a `[[ ]]` test joins conditions, not commands.
+            (_, '[') if next == Some('[') => {
+                open.push('[');
+                i += 1;
+            }
+            (Some('['), ']') if next == Some(']') => {
+                open.pop();
+                i += 1;
+            }
             (_, '\'' | '"' | '(' | '{') => open.push(c),
             (Some('('), ')') | (Some('{'), '}') => {
                 open.pop();
