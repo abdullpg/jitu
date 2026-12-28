@@ -10,6 +10,8 @@ jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
        [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
 jt run [--tail N] [--timeout S] -- <program> [args]
                                        only errors, warnings, tail; full log saved
+jt edit <file> [--from F] [--write]    several edits, all or nothing; blocks on stdin:
+                                       @@old, lines, @@new, lines, @@end
 jt cp <from> <to> [-r] [--force]       never overwrites without --force
 jt mkdir <dir>...                      parents included
 jt rm <path>... [-r] [--write]         previews until --write

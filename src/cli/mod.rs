@@ -10,7 +10,7 @@ use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
 use crate::commands::meta::{help, init};
 use crate::commands::proc::{kill, ps, up};
 use crate::commands::run::{self, sleep};
-use crate::commands::text::{grep, read, sub, wc};
+use crate::commands::text::{edit, grep, read, sub, wc};
 
 #[derive(Parser)]
 #[command(
@@ -40,6 +40,8 @@ enum Command {
     Grep(grep::Args),
     /// Read files with line numbers
     Read(read::Args),
+    /// Several exact replacements in one file (previews first)
+    Edit(edit::Args),
     /// Count lines and bytes
     Wc(wc::Args),
     /// Replace text (previews first)
@@ -77,6 +79,7 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Has(args) => has::run(args, g),
         Command::Grep(args) => grep::run(args, g),
         Command::Read(args) => read::run(args, g),
+        Command::Edit(args) => edit::run(args, g),
         Command::Wc(args) => wc::run(args, g),
         Command::Sleep(args) => sleep::run(args, g),
         Command::Sub(args) => sub::run(args, g),

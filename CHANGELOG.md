@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New command `edit`: several exact line blocks in one file, all or nothing.
 - New commands `cp`, `mkdir`, `rm`, `info`, `size`, `ps`, `kill`, `up`.
 - `run --timeout` stops the program and what it started (exit 124).
 - New commands `wc` and `sleep`.
