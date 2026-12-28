@@ -17,7 +17,8 @@ jt mkdir <dir>...                      parents included
 jt rm <path>... [-r] [--write]         previews until --write
 jt info <file>...                      text or binary, encoding, line endings
 jt size [dir]                          bytes per entry, biggest first
-jt ps [name]                           pid, memory, name
+jt ps [name] [--sort mem|cpu]          pid, memory, CPU seconds, name
+jt sys                                 OS, CPUs, free RAM, GPU
 jt kill <pid>... [--write] [--force]   previews until --write
 jt up [package]... [--write]           list outdated; upgrade the named ones
 jt sleep <seconds>                     wait, up to 3600
@@ -30,6 +31,8 @@ Put -- before text that starts with "-".
 Git Bash rewrites arguments that start with "/": prefix MSYS_NO_PATHCONV=1.
 Windows PowerShell 5.1 drops quotes and non-ASCII from arguments and pipes:
 put such text in a UTF-8 file (--old-file, --new-file, --from).
+Create files with your file tool, not a shell heredoc. To change files use
+jt edit or jt sub, not a throwaway script.
 find, grep, wc and sub skip what .gitignore excludes. --root is not a sandbox.
 In --regex text, "\n" matches any line break; "\r" never matches.
 One command per call: do not chain with ";" or "&&". Make separate calls,

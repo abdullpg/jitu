@@ -1,6 +1,7 @@
 //! Commands that work on processes and packages.
 pub mod kill;
 pub mod ps;
+pub mod sys;
 pub mod up;
 
 use std::process::{Child, Command, Stdio};

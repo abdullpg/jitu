@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New command `sys`; `ps --sort cpu`.
 Fixes from an audit:
 
 - `up` refuses names that would remove a package or name a file.

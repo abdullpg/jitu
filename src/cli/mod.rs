@@ -8,7 +8,7 @@ use crate::base::error::JtError;
 use crate::base::output::{emit, printable, Found, Global};
 use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
 use crate::commands::meta::{help, init};
-use crate::commands::proc::{kill, ps, up};
+use crate::commands::proc::{kill, ps, sys, up};
 use crate::commands::run::{self, sleep};
 use crate::commands::text::{edit, grep, read, sub, wc};
 
@@ -58,6 +58,8 @@ enum Command {
     Size(size::Args),
     /// List processes
     Ps(ps::Args),
+    /// Machine summary: OS, CPUs, RAM, GPU
+    Sys(sys::Args),
     /// Stop processes (previews first)
     Kill(kill::Args),
     /// Outdated packages; upgrade named ones
@@ -89,6 +91,7 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Info(args) => info::run(args, g),
         Command::Size(args) => size::run(args, g),
         Command::Ps(args) => ps::run(args, g),
+        Command::Sys(args) => sys::run(args, g),
         Command::Kill(args) => kill::run(args, g),
         Command::Up(args) => up::run(args, g),
         Command::Help(args) => help::run(args, g),
