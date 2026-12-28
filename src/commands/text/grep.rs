@@ -8,7 +8,7 @@ use crate::base::walk::{walk, Options};
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// Text to search for (use `--` if it starts with `-`)
+    #[arg(allow_hyphen_values = true)]
     pattern: String,
     /// Files or directories
     #[arg(default_value = ".")]

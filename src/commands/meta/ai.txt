@@ -29,7 +29,7 @@ jt hook                                Claude Code PreToolUse check (init --hook
 Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
 sub only previews until --write. Use --expect N to guard the match count.
 For quotes or multi-line text use --old-file / --new-file.
-Put -- before text that starts with "-".
+Text may start with "-". If it equals an option name, put options first, then --.
 Git Bash rewrites arguments that start with "/": prefix MSYS_NO_PATHCONV=1.
 Windows PowerShell 5.1 drops quotes and non-ASCII from arguments and pipes:
 put such text in a UTF-8 file (--old-file, --new-file, --from).

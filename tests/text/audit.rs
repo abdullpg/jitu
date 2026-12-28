@@ -74,3 +74,14 @@ fn git_bash_path_rewriting_is_refused() {
     assert_eq!(run(""), Some(2));
     assert_eq!(run("1"), Some(0));
 }
+
+#[test]
+fn text_starting_with_a_dash_needs_no_double_dash() {
+    let d = tmp(&[("t", b"\"-limusic,-plugins,-lrcred\"\n")]);
+    let (old, new) = ("-plugins,-lrcred", "-plugins,-lrcmux,-lrcred");
+    let (code, out, err) = jt(d.path(), &["sub", old, new, "t", "--write", "--expect", "1"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert_eq!(jt(d.path(), &["grep", "-plugins,-lrcmux", "t", "--files"]).1, "t\n");
+    // A mistyped option must still stop the run, not become text.
+    assert_ne!(jt(d.path(), &["sub", "a", "b", "t", "--wrte"]).0, 0);
+}

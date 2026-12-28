@@ -14,8 +14,13 @@ use crate::base::walk::{walk, Options};
 #[derive(clap::Args)]
 pub struct Args {
     /// [old] [new] <path>
-    #[arg(required = true, num_args = 1..=3)]
-    args: Vec<String>,
+    // Three separate arguments: one list would swallow the options after it.
+    #[arg(value_name = "OLD", allow_hyphen_values = true)]
+    first: String,
+    #[arg(value_name = "NEW", allow_hyphen_values = true)]
+    second: Option<String>,
+    #[arg(value_name = "PATH", allow_hyphen_values = true)]
+    third: Option<String>,
     /// Read the old text from a file (`-` = stdin)
     #[arg(long)]
     old_file: Option<String>,
@@ -169,17 +174,19 @@ fn write_all(changes: &[Change]) -> Result<(), JtError> {
 }
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
+    let given: Vec<String> =
+        [Some(args.first), args.second, args.third].into_iter().flatten().collect();
     let from_files = [&args.old_file, &args.new_file].iter().filter(|f| f.is_some()).count();
-    if args.args.len() != 3 - from_files {
+    if given.len() != 3 - from_files {
         return Err(JtError::usage("wrong number of arguments", EXAMPLE));
     }
     if args.old_file.as_deref() == Some("-") && args.new_file.as_deref() == Some("-") {
         return Err(JtError::usage("stdin can only be used once", "put one of them in a file"));
     }
-    for text in &args.args[..args.args.len() - 1] {
+    for text in &given[..given.len() - 1] {
         refuse_msys_path(text)?;
     }
-    let mut positional = args.args.into_iter();
+    let mut positional = given.into_iter();
     let mut old = source(g, args.old_file.as_deref(), &mut positional)?;
     let mut new = source(g, args.new_file.as_deref(), &mut positional)?;
     let path = positional.next().unwrap_or_default();

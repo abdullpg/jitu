@@ -2,6 +2,7 @@
 
 ## 0.3.0 (2026-12-28)
 
+- `sub` and `grep` accept text that starts with "-".
 - `jt hook` and `jt init --agent claude --hook`: Claude Code turns back long chains and heredocs into python or cat.
 - `grep --exclude`, `run --env`.
 - The guide states its rules as required.
