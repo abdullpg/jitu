@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 
 use crate::base::error::JtError;
 use crate::base::output::{emit, Found, Global};
-use crate::commands::fs::{find, ls};
+use crate::commands::fs::{find, has, ls};
 use crate::commands::meta::{help, init};
 use crate::commands::run;
 use crate::commands::text::{grep, read, sub};
@@ -33,6 +33,8 @@ enum Command {
     Ls(ls::Args),
     /// Find files by glob
     Find(find::Args),
+    /// Check that files and programs exist
+    Has(has::Args),
     /// Search file contents
     Grep(grep::Args),
     /// Read files with line numbers
@@ -51,6 +53,7 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
     match command {
         Command::Ls(args) => ls::run(args, g),
         Command::Find(args) => find::run(args, g),
+        Command::Has(args) => has::run(args, g),
         Command::Grep(args) => grep::run(args, g),
         Command::Read(args) => read::run(args, g),
         Command::Sub(args) => sub::run(args, g),

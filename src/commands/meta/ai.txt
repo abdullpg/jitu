@@ -2,6 +2,7 @@ jt (jitu): compact file and build tool, same syntax on Windows, Linux, macOS.
 
 jt ls [dir] [--depth N] [--all]        tree (depth 2), respects .gitignore
 jt find <glob> [dir] [--type f|d]      glob without "/" matches names
+jt has <program|path>...               exists? never reads content; exit 1 if missing
 jt grep <text> [path] [-i] [-C N] [--files] [--glob G] [--regex]
 jt read <file>[:from[-to]]... [--tail N]   numbered lines
 jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]

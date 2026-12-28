@@ -1,12 +1,12 @@
 //! Run another program and keep only what matters from its output.
 use std::fs::File;
-use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use regex::Regex;
 
 use crate::base::error::JtError;
 use crate::base::output::{clip, Found, Global};
+use crate::base::which::which;
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -23,23 +23,6 @@ const NOTABLE: &str = r"(?i)\b(errors?|warnings?|failed|failure|panicked|excepti
 /// Success summaries such as "0 failed" are not findings.
 const CLEAN: &str = r"(?i)\b0 (errors?|warnings?|failed|failures?)\b";
 
-/// Windows only finds `.exe` by itself; `npm`, `pnpm` and friends are `.cmd`.
-fn resolve(program: &str, root: &Path) -> PathBuf {
-    let plain = PathBuf::from(program);
-    if !cfg!(windows) || plain.extension().is_some() {
-        return plain;
-    }
-    let dirs: Vec<PathBuf> = if program.contains(['/', '\\']) {
-        vec![root.to_path_buf()]
-    } else {
-        std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default()
-    };
-    dirs.iter()
-        .flat_map(|d| ["exe", "cmd", "bat"].map(|ext| d.join(program).with_extension(ext)))
-        .find(|candidate| candidate.is_file())
-        .unwrap_or(plain)
-}
-
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let fail = |e: std::io::Error| JtError::io("LOG", e.to_string(), "check the temp directory");
     let log = tempfile::Builder::new().prefix("jt-run-").suffix(".log").tempfile().map_err(fail)?;
@@ -48,7 +31,9 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let out = File::options().append(true).open(&path).map_err(fail)?;
     let err = out.try_clone().map_err(fail)?;
 
-    let status = Command::new(resolve(&args.command[0], &g.root))
+    // Elsewhere the system finds programs itself; Windows needs the `.cmd` spelled out.
+    let program = which(&args.command[0], &g.root).filter(|_| cfg!(windows));
+    let status = Command::new(program.unwrap_or_else(|| (&args.command[0]).into()))
         .args(&args.command[1..])
         .current_dir(&g.root)
         .stdin(Stdio::null())

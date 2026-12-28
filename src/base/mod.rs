@@ -4,3 +4,4 @@ pub mod filter;
 pub mod output;
 pub mod text;
 pub mod walk;
+pub mod which;
