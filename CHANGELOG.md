@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-28)
+
+- `jt hook` and `jt init --agent claude --hook`: Claude Code turns back long chains and heredocs into python or cat.
+- `grep --exclude`, `run --env`.
+- The guide states its rules as required.
+
 ## 0.2.0 (2026-12-28)
 
 - New commands `edit`, `cp`, `mkdir`, `rm`, `info`, `size`, `ps`, `kill`, `up`, `sys`, `wc`, `sleep`.

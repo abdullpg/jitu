@@ -105,3 +105,16 @@ fn progress_redraws_do_not_hide_the_error() {
     let out = jt(d.path(), &[&["run", "--"], PRINT].concat()).1;
     assert!(out.contains("error: disk full"), "{out}");
 }
+
+#[test]
+fn env_is_passed_to_the_program() {
+    let d = tmp(&[]);
+    let shell: &[&str] = if cfg!(windows) {
+        &["cmd", "/c", "echo %GREETING%"]
+    } else {
+        &["sh", "-c", "echo $GREETING"]
+    };
+    let out = jt(d.path(), &[&["run", "--env", "GREETING=a=b", "--"], shell].concat()).1;
+    assert!(out.contains("a=b"), "{out}");
+    assert_eq!(jt(d.path(), &[&["run", "--env", "nope", "--"], shell].concat()).0, 2);
+}

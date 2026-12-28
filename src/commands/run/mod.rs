@@ -20,6 +20,9 @@ pub struct Args {
     /// Stop the program and what it started after this many seconds
     #[arg(long, value_parser = clap::value_parser!(u64).range(1..=86400))]
     timeout: Option<u64>,
+    /// Set a variable for the program, NAME=value; repeatable
+    #[arg(long)]
+    env: Vec<String>,
     /// Program and its arguments, after `--`
     #[arg(required = true, last = true)]
     command: Vec<String>,
@@ -39,6 +42,15 @@ const CLEAN: &str = concat!(
 );
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
+    let vars = args
+        .env
+        .iter()
+        .map(|pair| {
+            pair.split_once('=').filter(|(name, _)| !name.is_empty()).ok_or_else(|| {
+                JtError::usage(format!("not NAME=value: {pair}"), "jt run --env A=1 -- program")
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let fail = |e: std::io::Error| JtError::io("LOG", e.to_string(), "check the temp directory");
     let log = tempfile::Builder::new().prefix("jt-run-").suffix(".log").tempfile().map_err(fail)?;
     let (_, path) = log.keep().map_err(|e| fail(e.error))?;
@@ -56,6 +68,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     command
         .args(&args.command[1..])
         .current_dir(&g.root)
+        .envs(vars)
         .stdin(Stdio::null())
         .stdout(out)
         .stderr(err);

@@ -15,6 +15,11 @@ impl JtError {
         Self::new(2, "USAGE", msg, fix)
     }
 
+    /// A hook turning a tool call back; 2 is what blocks it.
+    pub fn blocked(msg: impl Into<String>, fix: impl Into<String>) -> Self {
+        Self::new(2, "BLOCKED", msg, fix)
+    }
+
     /// Read, write or permission failure (exit 3).
     pub fn io(code: &'static str, msg: impl Into<String>, fix: impl Into<String>) -> Self {
         Self::new(3, code, msg, fix)

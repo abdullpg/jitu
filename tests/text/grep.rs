@@ -40,3 +40,10 @@ fn several_paths_without_repeats() {
     assert_eq!((code, out.as_str()), (0, "b.txt:1: hit\na/x.txt:1: hit\n"));
     assert_eq!(jt(d.path(), &["grep", "hit", "b.txt", "nope"]).0, 3);
 }
+
+#[test]
+fn exclude_drops_folders_and_files() {
+    let d = tmp(&[("src/a.ts", b"hit"), ("src/locales/b.ts", b"hit"), ("src/c.md", b"hit")]);
+    let args = ["grep", "hit", "--exclude", "locales", "--exclude", "*.md"];
+    assert_eq!(jt(d.path(), &args).1, "src/a.ts:1: hit\n");
+}

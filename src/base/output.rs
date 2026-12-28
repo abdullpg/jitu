@@ -75,7 +75,7 @@ pub fn emit(lines: &[String], g: &Global) {
     // A closed pipe (e.g. `| head`) is not an error.
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     if g.json {
-        let body = serde_json::json!({ "lines": page, "total": total, "next_offset": next });
+        let body = serde_json::json!({ "lines": page, "next_offset": next, "total": total });
         let _ = writeln!(out, "{body}");
         return;
     }

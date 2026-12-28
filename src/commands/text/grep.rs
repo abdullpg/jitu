@@ -27,6 +27,9 @@ pub struct Args {
     /// Only files matching this glob
     #[arg(long)]
     glob: Option<String>,
+    /// Skip files and folders matching this glob; repeatable
+    #[arg(long)]
+    exclude: Vec<String>,
 }
 
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
@@ -37,6 +40,12 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     }
     let re = matcher(&args.pattern, args.regex, args.ignore_case)?;
     let filter = args.glob.as_deref().map(Filter::new).transpose()?;
+    let exclude = args.exclude.iter().map(|g| Filter::new(g)).collect::<Result<Vec<_>, _>>()?;
+    // A folder name excludes everything under it.
+    let excluded = |rel: &str| {
+        let parts = rel.match_indices('/').map(|(i, _)| &rel[..i]).chain([rel]);
+        parts.into_iter().any(|p| exclude.iter().any(|f| f.matches(p, ".")))
+    };
     let (mut out, mut unreadable) = (Vec::new(), 0);
     let shown = g.offset.saturating_add(g.limit.get());
     let mut entries = Vec::new();
@@ -49,6 +58,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     for entry in entries {
         let skipped = entry.is_dir || (entry.is_link && entry.depth > 0);
         if skipped
+            || excluded(&entry.rel)
             || filter.as_ref().is_some_and(|f| !args.paths.iter().any(|p| f.matches(&entry.rel, p)))
         {
             continue;

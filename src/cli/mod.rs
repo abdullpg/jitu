@@ -7,7 +7,7 @@ use clap::{Parser, Subcommand};
 use crate::base::error::JtError;
 use crate::base::output::{emit, printable, Found, Global};
 use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
-use crate::commands::meta::{help, init};
+use crate::commands::meta::{help, hook, init};
 use crate::commands::proc::{kill, ps, sys, up};
 use crate::commands::run::{self, sleep};
 use crate::commands::text::{edit, grep, read, sub, wc};
@@ -68,6 +68,8 @@ enum Command {
     Help(help::Args),
     /// Wait some seconds
     Sleep(sleep::Args),
+    /// Claude Code hook: reject long chains and script heredocs
+    Hook(hook::Args),
     /// Add the jt guide to agent instruction files
     Init(init::Args),
     /// Run a program and show only what matters
@@ -95,6 +97,7 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Kill(args) => kill::run(args, g),
         Command::Up(args) => up::run(args, g),
         Command::Help(args) => help::run(args, g),
+        Command::Hook(args) => hook::run(args, g),
         Command::Init(args) => init::run(args, g),
         Command::Run(args) => run::run(args, g),
     }

@@ -60,6 +60,8 @@ Run this inside a project; without `--write` it only previews.
 
 Any agent that can run a shell command can use `jt`; `jt help --ai` prints the guide to paste anywhere else.
 
+For Claude Code, `jt init --agent claude --hook --write` also adds a hook that rejects long command chains and heredocs into python or cat, so the rules are enforced rather than suggested.
+
 ## Docs
 
 [Design](docs/design.md) · [Architecture](docs/architecture.md) · [Output size](docs/benchmarks.md)
