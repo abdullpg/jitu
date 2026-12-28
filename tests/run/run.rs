@@ -38,3 +38,16 @@ fn finds_cmd_scripts_on_path() {
     let (c, o, _) = jt(d.path(), &["run", "--", "./tool"]);
     assert!(c == 0 && o.contains("hi"), "{o}");
 }
+
+#[test]
+fn zero_failures_are_not_errors() {
+    let body =
+        "test result: ok. 8 passed; 0 failed\nfound 0 errors, 0 warnings\nnext\n10 failed\nend\n";
+    let d = tmp(&[("log", body.as_bytes())]);
+    let o = jt(d.path(), &["run", "--tail", "0", "--", JT, "read", "log"]).1;
+    assert!(
+        o.contains("10 failed") && !o.contains("0 failed\n1: ") && !o.contains("8 passed"),
+        "{o}"
+    );
+    assert!(!o.contains("found 0 errors"), "{o}");
+}

@@ -20,6 +20,9 @@ pub struct Args {
 
 const NOTABLE: &str = r"(?i)\b(errors?|warnings?|failed|failure|panicked|exception)\b|error\[";
 
+/// Success summaries such as "0 failed" are not findings.
+const CLEAN: &str = r"(?i)\b0 (errors?|warnings?|failed|failures?)\b";
+
 /// Windows only finds `.exe` by itself; `npm`, `pnpm` and friends are `.cmd`.
 fn resolve(program: &str, root: &Path) -> PathBuf {
     let plain = PathBuf::from(program);
@@ -63,6 +66,8 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let all: Vec<&str> = text.lines().collect();
     let notable = Regex::new(NOTABLE).expect("valid pattern");
 
+    let clean = Regex::new(CLEAN).expect("valid pattern");
+
     let code = status.code().and_then(|c| u8::try_from(c).ok()).unwrap_or(1);
     let mut lines = vec![format!("exit {code} | {} lines | log: {}", all.len(), path.display())];
     let tail_from = all.len().saturating_sub(args.tail);
@@ -70,7 +75,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let room = g.limit.get().saturating_sub(args.tail + 3);
     let mut keep = vec![false; tail_from];
     for i in 0..tail_from {
-        if notable.is_match(all[i]) {
+        if notable.is_match(&clean.replace_all(all[i], "")) {
             keep[i..(i + 3).min(tail_from)].fill(true);
         }
     }

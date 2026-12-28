@@ -6,3 +6,33 @@ Compact CLI for AI agents, in Rust. Everything in this repository is in English.
 - Test: `cargo test`. Lint: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`.
 - Build: `cargo build --release`.
 - New command: one file in `src/commands/<area>/`, register it in `src/cli/mod.rs`, test in `tests/<area>/`, update `src/commands/meta/ai.txt`.
+
+<!-- jitu:start -->
+## jt
+
+Prefer `jt` over ls, find, grep, cat, head, tail and sed, and use `jt run --` for builds and tests.
+
+```
+jt (jitu): compact file and build tool, same syntax on Windows, Linux, macOS.
+
+jt ls [dir] [--depth N] [--all]        tree (depth 2), respects .gitignore
+jt find <glob> [dir] [--type f|d]      glob without "/" matches names
+jt grep <text> [path] [-i] [-C N] [--files] [--glob G] [--regex]
+jt read <file>[:from[-to]]... [--tail N]   numbered lines
+jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
+       [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
+jt run [--tail N] -- <program> [args]  only errors, warnings, tail; full log saved
+jt init [--agent agents|claude|gemini|all] [--write]
+
+Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
+sub only previews until --write. Use --expect N to guard the match count.
+For quotes or multi-line text use --old-file / --new-file.
+Put -- before text that starts with "-".
+
+Global (before any "--"): --root DIR, --limit N (default 100), --offset N, --json
+Truncated output ends with "... K more: --offset N".
+Errors: "error[CODE]: cause" then "fix: suggestion".
+Exit: 0 ok, 1 no match, 2 usage, 3 read/write/permission, 4 refused.
+jt run returns the program's exit code.
+```
+<!-- jitu:end -->
