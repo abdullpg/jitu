@@ -14,17 +14,31 @@ pub struct Args {
 /// Bytes below `path`; links are not followed, ignored files count.
 /// A stack rather than recursion, so depth cannot overflow.
 fn total(path: &Path) -> u64 {
+    let skipped = |p: &Path, e: std::io::Error| eprintln!("warning: skipped: {}: {e}", p.display());
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(meta) => return meta.len(),
+        Err(e) => {
+            skipped(path, e);
+            return 0;
+        }
+    }
     let mut todo = vec![path.to_path_buf()];
     let mut sum = 0;
-    let skipped = |p: &Path, e: std::io::Error| eprintln!("warning: skipped: {}: {e}", p.display());
-    while let Some(path) = todo.pop() {
-        match path.symlink_metadata() {
-            Ok(meta) if meta.is_dir() => match std::fs::read_dir(&path) {
-                Ok(entries) => todo.extend(entries.flatten().map(|e| e.path())),
-                Err(e) => skipped(&path, e),
-            },
-            Ok(meta) => sum += meta.len(),
-            Err(e) => skipped(&path, e),
+    while let Some(dir) = todo.pop() {
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) => {
+                skipped(&dir, e);
+                continue;
+            }
+        };
+        for entry in entries.flatten() {
+            match entry.metadata() {
+                Ok(meta) if meta.is_dir() => todo.push(entry.path()),
+                Ok(meta) => sum += meta.len(),
+                Err(e) => skipped(&entry.path(), e),
+            }
         }
     }
     sum

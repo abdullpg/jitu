@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 
 use regex::{Regex, RegexBuilder};
@@ -32,20 +32,31 @@ pub fn any_newline(pattern: &str) -> Result<Regex, JtError> {
     build(&lines.join(r"\r?\n"), false)
 }
 
+/// The whole file, or only its start when that already shows it is binary.
+fn read_unless_binary(path: &Path) -> Result<Vec<u8>, JtError> {
+    let fail = |e: std::io::Error| {
+        JtError::io("READ", format!("{}: {e}", path.display()), "check the path and permissions")
+    };
+    let mut file = std::fs::File::open(path).map_err(fail)?;
+    let mut bytes = Vec::new();
+    (&mut file).take(8192).read_to_end(&mut bytes).map_err(fail)?;
+    let wide = bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]);
+    if wide || !bytes.contains(&0) {
+        file.read_to_end(&mut bytes).map_err(fail)?;
+    }
+    Ok(bytes)
+}
+
 /// `None` means binary or not UTF-8. A BOM is kept.
 pub fn read_utf8(path: &Path) -> Result<Option<String>, JtError> {
-    let bytes = std::fs::read(path).map_err(|e| {
-        JtError::io("READ", format!("{}: {e}", path.display()), "check the path and permissions")
-    })?;
+    let bytes = read_unless_binary(path)?;
     Ok(String::from_utf8(bytes).ok().filter(|s| !s.contains('\0')))
 }
 
 /// For reading only: like `read_utf8`, and UTF-16 with a BOM is decoded.
 /// `Err(true)` in the result means a text file in some other encoding.
 pub fn read_text(path: &Path) -> Result<Result<String, bool>, JtError> {
-    let bytes = std::fs::read(path).map_err(|e| {
-        JtError::io("READ", format!("{}: {e}", path.display()), "check the path and permissions")
-    })?;
+    let bytes = read_unless_binary(path)?;
     let wide = match bytes.get(..2) {
         Some([0xff, 0xfe]) => Some(u16::from_le_bytes as fn([u8; 2]) -> u16),
         Some([0xfe, 0xff]) => Some(u16::from_be_bytes as fn([u8; 2]) -> u16),

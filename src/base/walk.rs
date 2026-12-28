@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use ignore::WalkBuilder;
+use ignore::{WalkBuilder, WalkState};
 
 use super::error::JtError;
 use super::output::Global;
@@ -36,7 +36,8 @@ pub fn walk(g: &Global, start: &str, opt: Options) -> Result<Vec<Entry>, JtError
     // Outside a git repository a parent's .gitignore must not hide the tree.
     let in_repo =
         base.canonicalize().is_ok_and(|full| full.ancestors().any(|dir| dir.join(".git").exists()));
-    let mut found: Vec<_> = WalkBuilder::new(&base)
+    let (send, receive) = std::sync::mpsc::channel();
+    WalkBuilder::new(&base)
         .max_depth(opt.max_depth)
         .hidden(!opt.hidden)
         .ignore(use_ignore)
@@ -47,10 +48,23 @@ pub fn walk(g: &Global, start: &str, opt: Options) -> Result<Vec<Entry>, JtError
         .require_git(false)
         .follow_links(false)
         .filter_entry(|e| e.depth() == 0 || e.file_name() != ".git")
-        .build()
-        .filter_map(|r| r.map_err(|e| eprintln!("warning: skipped: {e}")).ok())
-        .filter(|e| e.depth() > 0 || !e.path().is_dir())
-        .collect();
+        .build_parallel()
+        .run(|| {
+            let send = send.clone();
+            Box::new(move |entry| {
+                match entry {
+                    Ok(e) if e.depth() > 0 || !e.path().is_dir() => {
+                        let _ = send.send(e);
+                    }
+                    Ok(_) => {}
+                    Err(e) => eprintln!("warning: skipped: {e}"),
+                }
+                WalkState::Continue
+            })
+        });
+    drop(send);
+    // The workers finish in any order; sorting keeps the output stable.
+    let mut found: Vec<_> = receive.into_iter().collect();
     found.sort_by(|a, b| a.path().cmp(b.path()));
     Ok(found
         .into_iter()

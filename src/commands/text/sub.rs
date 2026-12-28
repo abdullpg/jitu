@@ -94,23 +94,15 @@ fn check_groups(re: &Regex, replacement: &str) -> Result<(), JtError> {
 }
 
 /// Count matches and build the new content, keeping each line ending style.
-fn replace(body: &str, old: &str, new: &str, regex: bool) -> Result<(usize, String), JtError> {
+fn replace(body: &str, re: &Regex, new: &str, regex: bool) -> (usize, String) {
     let lf = body.matches('\n').count();
     let crlf = body.matches("\r\n").count();
     // A file that is CRLF throughout is edited as LF and converted back.
     let uniform = crlf > 0 && crlf == lf;
     let mixed = crlf > 0 && crlf < lf;
     let text = if uniform { body.replace("\r\n", "\n") } else { body.to_string() };
-    let old = old.replace("\r\n", "\n");
     let new = new.replace("\r\n", "\n");
 
-    let re = if regex {
-        let re = matcher(&old, true, false)?;
-        check_groups(&re, &new)?;
-        re
-    } else {
-        any_newline(&old)?
-    };
     // "^" also matches after the final newline, where there is no line.
     let phantom =
         |start: usize, end: usize| start == end && start == text.len() && text.ends_with('\n');
@@ -138,7 +130,17 @@ fn replace(body: &str, old: &str, new: &str, regex: bool) -> Result<(usize, Stri
     } else {
         re.replace_all(&text, NoExpand(&new)).into_owned()
     };
-    Ok((hits, if uniform { to_crlf(&replaced) } else { replaced }))
+    (hits, if uniform { to_crlf(&replaced) } else { replaced })
+}
+
+fn pattern(old: &str, new: &str, regex: bool) -> Result<Regex, JtError> {
+    let old = old.replace("\r\n", "\n");
+    if !regex {
+        return any_newline(&old);
+    }
+    let re = matcher(&old, true, false)?;
+    check_groups(&re, &new.replace("\r\n", "\n"))?;
+    Ok(re)
 }
 
 /// Every target is opened for writing first, so a locked or read-only file
@@ -192,6 +194,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     }
     let filter = args.glob.as_deref().map(Filter::new).transpose()?;
 
+    let re = pattern(&old, &new, args.regex)?;
     let opt = Options { hidden: true, ..Options::default() };
     let (mut changes, mut total, mut files, mut skipped) = (Vec::new(), 0, 0, 0);
     for entry in walk(g, &path, opt)? {
@@ -215,7 +218,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
             Some(rest) => ("\u{feff}", rest),
             None => ("", text.as_str()),
         };
-        let (hits, replaced) = replace(body, &old, &new, args.regex)?;
+        let (hits, replaced) = replace(body, &re, &new, args.regex);
         if hits == 0 {
             continue;
         }

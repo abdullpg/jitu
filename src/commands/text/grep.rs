@@ -38,6 +38,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let re = matcher(&args.pattern, args.regex, args.ignore_case)?;
     let filter = args.glob.as_deref().map(Filter::new).transpose()?;
     let (mut out, mut unreadable) = (Vec::new(), 0);
+    let shown = g.offset.saturating_add(g.limit.get());
     let mut entries = Vec::new();
     for path in &args.paths {
         entries.extend(walk(g, path, Options { hidden: true, ..Options::default() })?);
@@ -83,6 +84,10 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
             let to = hit.saturating_add(args.context).saturating_add(1).min(lines.len());
             for (i, line) in lines.iter().enumerate().take(to).skip(from) {
                 let (a, b) = if hits.binary_search(&i).is_ok() { (':', ':') } else { ('-', '-') };
+                if out.len() >= shown {
+                    out.push(String::new());
+                    continue;
+                }
                 out.push(format!(
                     "{}{a}{}{b} {}",
                     entry.rel,

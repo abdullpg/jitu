@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Faster directory walks, `size`, binary skipping and large results.
 - New command `sys`; `ps --sort cpu`.
 Fixes from an audit:
 

@@ -73,7 +73,7 @@ pub fn emit(lines: &[String], g: &Global) {
     let page: Vec<String> = lines[start..end].iter().map(|l| printable(l)).collect();
     let next = (end < total).then_some(end);
     // A closed pipe (e.g. `| head`) is not an error.
-    let mut out = std::io::stdout().lock();
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     if g.json {
         let body = serde_json::json!({ "lines": page, "total": total, "next_offset": next });
         let _ = writeln!(out, "{body}");
@@ -85,4 +85,5 @@ pub fn emit(lines: &[String], g: &Global) {
     if let Some(next) = next {
         let _ = writeln!(out, "... {} more: --offset {next}", total - end);
     }
+    let _ = out.flush();
 }
