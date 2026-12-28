@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::base::error::JtError;
 use crate::base::filter::Filter;
 use crate::base::output::{clip_at, Found, Global};
@@ -8,8 +10,9 @@ use crate::base::walk::{walk, Options};
 pub struct Args {
     /// Text to search for (use `--` if it starts with `-`)
     pattern: String,
+    /// Files or directories
     #[arg(default_value = ".")]
-    path: String,
+    paths: Vec<String>,
     /// Treat the pattern as a regex
     #[arg(long)]
     regex: bool,
@@ -29,9 +32,15 @@ pub struct Args {
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     let re = matcher(&args.pattern, args.regex, args.ignore_case)?;
     let filter = args.glob.as_deref().map(Filter::new).transpose()?;
-    let opt = Options { hidden: true, ..Options::default() };
     let mut out = Vec::new();
-    for entry in walk(g, &args.path, opt)? {
+    let mut entries = Vec::new();
+    for path in &args.paths {
+        entries.extend(walk(g, path, Options { hidden: true, ..Options::default() })?);
+    }
+    // Overlapping paths must not report a file twice.
+    let mut seen = HashSet::new();
+    entries.retain(|e| seen.insert(e.rel.clone()));
+    for entry in entries {
         let skipped = entry.is_dir || (entry.is_link && entry.depth > 0);
         if skipped || filter.as_ref().is_some_and(|f| !f.matches(&entry.rel)) {
             continue;

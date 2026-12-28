@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `grep` takes several paths.
+- The guide asks agents for one command per call.
+
 ## 0.1.1 (2026-12-28)
 
 - New command `has`: check that programs and files exist.

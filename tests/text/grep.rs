@@ -32,3 +32,11 @@ fn match_far_into_a_line_is_shown() {
     let o = jt(d.path(), &["grep", "needle"]).1;
     assert!(o.contains("needle") && o.chars().count() < 330, "{o}");
 }
+
+#[test]
+fn several_paths_without_repeats() {
+    let d = tmp(&[("a/x.txt", b"hit\n"), ("b.txt", b"hit\n"), ("c.txt", b"hit\n")]);
+    let (code, out, _) = jt(d.path(), &["grep", "hit", "b.txt", "a", "a/x.txt"]);
+    assert_eq!((code, out.as_str()), (0, "b.txt:1: hit\na/x.txt:1: hit\n"));
+    assert_eq!(jt(d.path(), &["grep", "hit", "b.txt", "nope"]).0, 3);
+}
