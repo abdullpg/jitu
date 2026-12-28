@@ -1,8 +1,8 @@
 [package]
 name = "jitu"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
-description = "Compact CLI for AI agents: ls, find, has, grep, read, sub, run"
+description = "Compact CLI for AI agents: find, read, edit and run, the same on every system"
 repository = "https://github.com/abdullpg/jitu"
 license = "Apache-2.0"
 readme = "README.md"

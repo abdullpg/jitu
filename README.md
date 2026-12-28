@@ -25,17 +25,28 @@ cargo install --git https://github.com/abdullpg/jitu
 ## Use
 
 ```
-jt ls                          directory tree
-jt find "*.rs"                 find files
-jt grep TODO src -C 2          search contents
-jt read src/main.rs:1-20 README.md
-jt sub old new src             preview a replacement
-jt sub old new src --write     apply it
-jt has cargo ~/.ssh/config      do they exist? never reads content
+jt ls                            directory tree
+jt find "*.rs"                   find files
+jt grep TODO src tests -C 2      search contents
+jt read src/main.rs:1-20         numbered lines
 jt wc src                        lines and bytes per file
+jt info notes.txt                text or binary, encoding, line endings
+jt size target                   what takes the space
+jt has cargo ~/.ssh/config       do they exist? never reads content
+jt sub old new src               preview a replacement (--write applies)
+jt edit app.rs --from blocks     several exact edits, all or nothing
+jt cp -r src backup              never overwrites without --force
+jt mkdir out/logs                parents included
+jt rm -r build                   preview (--write removes)
+jt run --timeout 60 -- cargo test    errors, warnings and tail only
+jt sys                           OS, CPUs, free RAM, GPU
+jt ps --sort cpu                 processes
+jt kill 1234                     preview (--write kills)
+jt up                            outdated packages
 jt sleep 5                       same wait in every shell
-jt run -- cargo test           errors, warnings and tail only
 ```
+
+`jt help --ai` lists every option.
 
 ## Connect an agent
 

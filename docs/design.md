@@ -21,6 +21,9 @@ An MCP server.
 
 ## Known limits
 
+- `run` keeps its full log in the temp folder; delete it if the output was sensitive.
+- On Windows `run --timeout` can miss a grandchild whose parent already exited.
+
 - `sub` writes each file atomically, but not the whole set at once.
 - Rewriting a file drops hard links, ACLs, extended attributes and the Windows hidden attribute.
 - With `--regex` on a file that mixes line endings, `\n` does not match `\r\n`.
