@@ -35,9 +35,29 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - run: cargo test --locked --target ${{ matrix.target }}
       - run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        run: tar -czf jitu-${{ matrix.target }}.tar.gz -C target/${{ matrix.target }}/release jt -C "$PWD" LICENSE README.md
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path target/${{ matrix.target }}/release/jt.exe, LICENSE, README.md -DestinationPath jitu-${{ matrix.target }}.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: jt-${{ matrix.target }}
-          path: |
-            target/${{ matrix.target }}/release/jt
-            target/${{ matrix.target }}/release/jt.exe
+          name: jitu-${{ matrix.target }}
+          path: jitu-${{ matrix.target }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: sha256sum jitu-* > SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" jitu-* SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

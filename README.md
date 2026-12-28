@@ -6,6 +6,18 @@ A compact CLI for AI coding agents (and people): find, read, replace and run wit
 
 ## Install
 
+Download the archive for your system from the [latest release](https://github.com/abdullpg/jitu/releases/latest), unpack it and put `jt` on your `PATH`.
+
+| System | File |
+|---|---|
+| Windows x86_64 / ARM64 | `jitu-x86_64-pc-windows-msvc.zip` / `jitu-aarch64-pc-windows-msvc.zip` |
+| Linux x86_64 / ARM64 (static) | `jitu-x86_64-unknown-linux-musl.tar.gz` / `jitu-aarch64-unknown-linux-musl.tar.gz` |
+| macOS Apple silicon / Intel | `jitu-aarch64-apple-darwin.tar.gz` / `jitu-x86_64-apple-darwin.tar.gz` |
+
+Checksums are in `SHA256SUMS`. The binaries are not code-signed: macOS may need `xattr -d com.apple.quarantine jt`, and Windows SmartScreen may warn.
+
+Or build from source with Rust:
+
 ```
 cargo install --git https://github.com/abdullpg/jitu
 ```
