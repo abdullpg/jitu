@@ -1,0 +1,94 @@
+//! Arguments and dispatch.
+use std::process::ExitCode;
+
+use clap::error::ErrorKind;
+use clap::{Parser, Subcommand};
+
+use crate::base::error::JtError;
+use crate::base::output::{emit, Found, Global};
+use crate::commands::fs::{find, ls};
+use crate::commands::meta::{help, init};
+use crate::commands::run;
+use crate::commands::text::{grep, read, sub};
+
+#[derive(Parser)]
+#[command(
+    name = "jt",
+    version,
+    about = "jt (jitu): a compact file and build tool for AI coding agents",
+    after_help = "Guide for agents: jt help --ai",
+    disable_help_subcommand = true,
+    arg_required_else_help = true
+)]
+struct Cli {
+    #[command(flatten)]
+    global: Global,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Compact directory tree
+    Ls(ls::Args),
+    /// Find files by glob
+    Find(find::Args),
+    /// Search file contents
+    Grep(grep::Args),
+    /// Read files with line numbers
+    Read(read::Args),
+    /// Replace text (previews first)
+    Sub(sub::Args),
+    /// Usage summary
+    Help(help::Args),
+    /// Add the jt guide to agent instruction files
+    Init(init::Args),
+    /// Run a program and show only what matters
+    Run(run::Args),
+}
+
+fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
+    match command {
+        Command::Ls(args) => ls::run(args, g),
+        Command::Find(args) => find::run(args, g),
+        Command::Grep(args) => grep::run(args, g),
+        Command::Read(args) => read::run(args, g),
+        Command::Sub(args) => sub::run(args, g),
+        Command::Help(args) => help::run(args, g),
+        Command::Init(args) => init::run(args, g),
+        Command::Run(args) => run::run(args, g),
+    }
+}
+
+pub fn run() -> ExitCode {
+    let result = match Cli::try_parse() {
+        Ok(cli) => dispatch(cli.command, &cli.global).map(|out| (out, cli.global)),
+        Err(e)
+            if matches!(
+                e.kind(),
+                ErrorKind::DisplayHelp
+                    | ErrorKind::DisplayVersion
+                    | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+            ) =>
+        {
+            let _ = e.print();
+            return ExitCode::SUCCESS;
+        }
+        Err(e) => {
+            let text = e.to_string();
+            let first = text.lines().next().unwrap_or("invalid arguments");
+            let msg = first.strip_prefix("error: ").unwrap_or(first);
+            Err(JtError::usage(msg, "jt <command> --help"))
+        }
+    };
+    match result {
+        Ok((out, g)) => {
+            emit(&out.lines, &g);
+            ExitCode::from(out.exit)
+        }
+        Err(e) => {
+            eprintln!("error[{}]: {}\nfix: {}", e.code, e.msg, e.fix);
+            ExitCode::from(e.exit)
+        }
+    }
+}

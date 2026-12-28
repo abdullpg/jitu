@@ -1,0 +1,4 @@
+//! Commands that work on file contents.
+pub mod grep;
+pub mod read;
+pub mod sub;

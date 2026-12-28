@@ -1,0 +1,21 @@
+jt (jitu): compact file and build tool, same syntax on Windows, Linux, macOS.
+
+jt ls [dir] [--depth N] [--all]        tree (depth 2), respects .gitignore
+jt find <glob> [dir] [--type f|d]      glob without "/" matches names
+jt grep <text> [path] [-i] [-C N] [--files] [--glob G] [--regex]
+jt read <file>[:from[-to]]... [--tail N]   numbered lines
+jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
+       [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
+jt run [--tail N] -- <program> [args]  only errors, warnings, tail; full log saved
+jt init [--agent agents|claude|gemini|all] [--write]
+
+Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
+sub only previews until --write. Use --expect N to guard the match count.
+For quotes or multi-line text use --old-file / --new-file.
+Put -- before text that starts with "-".
+
+Global (before any "--"): --root DIR, --limit N (default 100), --offset N, --json
+Truncated output ends with "... K more: --offset N".
+Errors: "error[CODE]: cause" then "fix: suggestion".
+Exit: 0 ok, 1 no match, 2 usage, 3 read/write/permission, 4 refused.
+jt run returns the program's exit code.

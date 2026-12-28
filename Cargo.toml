@@ -1,0 +1,25 @@
+[package]
+name = "jitu"
+version = "0.1.0"
+edition = "2021"
+description = "Compact CLI for AI agents: ls, find, grep, read, sub, run"
+license = "Apache-2.0"
+readme = "README.md"
+
+[[bin]]
+name = "jt"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+globset = "0.4"
+ignore = "0.4"
+regex = "1"
+serde_json = "1"
+similar = "2"
+tempfile = "3"
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1

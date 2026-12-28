@@ -1,0 +1,34 @@
+use crate::common::{jt, tmp};
+
+#[test]
+fn literal_by_default_and_context() {
+    let d = tmp(&[("a.txt", b"x\nf(a.b)\ny\n"), ("bin", b"\xff\x00f(a.b)")]);
+    assert_eq!(jt(d.path(), &["grep", "f(a.b)"]).1, "a.txt:2: f(a.b)\n");
+    assert_eq!(
+        jt(d.path(), &["grep", "f(a.b)", "-C", "1"]).1,
+        "a.txt-1- x\na.txt:2: f(a.b)\na.txt-3- y\n"
+    );
+}
+
+#[test]
+fn dash_pattern_files_and_exit() {
+    let d = tmp(&[("a.md", b"-foo\n-foo\n")]);
+    assert_eq!(jt(d.path(), &["grep", "--files", "--", "-foo"]).1, "a.md\n");
+    assert_eq!(jt(d.path(), &["grep", "zzz"]).0, 1);
+    assert_eq!(jt(d.path(), &["grep", "(", "--regex"]).0, 2);
+}
+
+#[test]
+fn long_line_clipped() {
+    let d = tmp(&[("m.js", "é".repeat(500).as_bytes())]);
+    let o = jt(d.path(), &["grep", "é"]).1;
+    assert!(o.ends_with("…\n") && o.chars().count() < 330);
+}
+
+#[test]
+fn match_far_into_a_line_is_shown() {
+    let line = format!("{}needle{}", "a".repeat(800), "b".repeat(800));
+    let d = tmp(&[("m.js", line.as_bytes())]);
+    let o = jt(d.path(), &["grep", "needle"]).1;
+    assert!(o.contains("needle") && o.chars().count() < 330, "{o}");
+}
