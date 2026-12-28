@@ -8,7 +8,16 @@ jt read <file>[:from[-to]]... [--tail N]   numbered lines
 jt wc <path>...                        lines, bytes, name; total
 jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
        [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
-jt run [--tail N] -- <program> [args]  only errors, warnings, tail; full log saved
+jt run [--tail N] [--timeout S] -- <program> [args]
+                                       only errors, warnings, tail; full log saved
+jt cp <from> <to> [-r] [--force]       never overwrites without --force
+jt mkdir <dir>...                      parents included
+jt rm <path>... [-r] [--write]         previews until --write
+jt info <file>...                      text or binary, encoding, line endings
+jt size [dir]                          bytes per entry, biggest first
+jt ps [name]                           pid, memory, name
+jt kill <pid>... [--write] [--force]   previews until --write
+jt up [package]... [--write]           list outdated; upgrade the named ones
 jt sleep <seconds>                     wait, up to 3600
 jt init [--agent agents|claude|gemini|all] [--write]
 

@@ -17,7 +17,7 @@ A new shell or scripting language, full GNU option compatibility, BSD and mobile
 
 ## Not built yet
 
-`ps`, `kill`, `size`, `up` (package updates), an MCP server.
+An MCP server.
 
 ## Known limits
 

@@ -3,18 +3,23 @@ pub mod sleep;
 
 use std::fs::File;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use regex::Regex;
 
 use crate::base::error::JtError;
 use crate::base::output::{clip, Found, Global};
 use crate::base::which::which;
+use crate::commands::proc::{kill_tree, own_group};
 
 #[derive(clap::Args)]
 pub struct Args {
     /// Lines to keep from the end of the output
     #[arg(long, default_value_t = 20)]
     tail: usize,
+    /// Stop the program and what it started after this many seconds
+    #[arg(long, value_parser = clap::value_parser!(u64).range(1..=86400))]
+    timeout: Option<u64>,
     /// Program and its arguments, after `--`
     #[arg(required = true, last = true)]
     command: Vec<String>,
@@ -35,17 +40,38 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
 
     // Elsewhere the system finds programs itself; Windows needs the `.cmd` spelled out.
     let program = which(&args.command[0], &g.root).filter(|_| cfg!(windows));
-    let status = Command::new(program.unwrap_or_else(|| (&args.command[0]).into()))
+    let spawn_failed = |e: std::io::Error| {
+        let msg = format!("{}: {e}", args.command[0]);
+        JtError::io("SPAWN", msg, "check that the program is installed and on PATH")
+    };
+    let mut command = Command::new(program.unwrap_or_else(|| (&args.command[0]).into()));
+    command
         .args(&args.command[1..])
         .current_dir(&g.root)
         .stdin(Stdio::null())
         .stdout(out)
-        .stderr(err)
-        .status()
-        .map_err(|e| {
-            let msg = format!("{}: {e}", args.command[0]);
-            JtError::io("SPAWN", msg, "check that the program is installed and on PATH")
-        })?;
+        .stderr(err);
+    // shortcut: with --timeout on Unix, Ctrl-C no longer reaches the program.
+    if args.timeout.is_some() {
+        own_group(&mut command);
+    }
+    let mut child = command.spawn().map_err(spawn_failed)?;
+    let deadline = args.timeout.map(|s| Instant::now() + Duration::from_secs(s));
+    let mut timed_out = false;
+    let status = loop {
+        let Some(deadline) = deadline else {
+            break child.wait().map_err(spawn_failed)?;
+        };
+        if let Some(status) = child.try_wait().map_err(spawn_failed)? {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            kill_tree(&mut child);
+            timed_out = true;
+            break child.wait().map_err(spawn_failed)?;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
 
     let bytes = std::fs::read(&path).map_err(fail)?;
     let ansi = Regex::new(r"\x1b\[[0-9;?]*[A-Za-z]").expect("valid pattern");
@@ -55,8 +81,13 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
 
     let clean = Regex::new(CLEAN).expect("valid pattern");
 
+    // 124 is what `timeout` reports.
     let code = status.code().and_then(|c| u8::try_from(c).ok()).unwrap_or(1);
+    let code = if timed_out { 124 } else { code };
     let mut lines = vec![format!("exit {code} | {} lines | log: {}", all.len(), path.display())];
+    if timed_out {
+        lines.push(format!("timed out after {}s", args.timeout.unwrap_or_default()));
+    }
     let tail_from = all.len().saturating_sub(args.tail);
     // Room left for matches so the tail is never cut off by --limit.
     let room = g.limit.get().saturating_sub(args.tail + 3);

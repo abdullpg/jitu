@@ -6,8 +6,9 @@ use clap::{Parser, Subcommand};
 
 use crate::base::error::JtError;
 use crate::base::output::{emit, Found, Global};
-use crate::commands::fs::{find, has, ls};
+use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
 use crate::commands::meta::{help, init};
+use crate::commands::proc::{kill, ps, up};
 use crate::commands::run::{self, sleep};
 use crate::commands::text::{grep, read, sub, wc};
 
@@ -43,6 +44,22 @@ enum Command {
     Wc(wc::Args),
     /// Replace text (previews first)
     Sub(sub::Args),
+    /// Copy files or directories
+    Cp(cp::Args),
+    /// Make directories
+    Mkdir(mkdir::Args),
+    /// Remove files or directories (previews first)
+    Rm(rm::Args),
+    /// What kind of file is this
+    Info(info::Args),
+    /// What takes the space
+    Size(size::Args),
+    /// List processes
+    Ps(ps::Args),
+    /// Stop processes (previews first)
+    Kill(kill::Args),
+    /// Outdated packages; upgrade named ones
+    Up(up::Args),
     /// Usage summary
     Help(help::Args),
     /// Wait some seconds
@@ -63,6 +80,14 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Wc(args) => wc::run(args, g),
         Command::Sleep(args) => sleep::run(args, g),
         Command::Sub(args) => sub::run(args, g),
+        Command::Cp(args) => cp::run(args, g),
+        Command::Mkdir(args) => mkdir::run(args, g),
+        Command::Rm(args) => rm::run(args, g),
+        Command::Info(args) => info::run(args, g),
+        Command::Size(args) => size::run(args, g),
+        Command::Ps(args) => ps::run(args, g),
+        Command::Kill(args) => kill::run(args, g),
+        Command::Up(args) => up::run(args, g),
         Command::Help(args) => help::run(args, g),
         Command::Init(args) => init::run(args, g),
         Command::Run(args) => run::run(args, g),

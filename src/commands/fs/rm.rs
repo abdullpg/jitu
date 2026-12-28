@@ -1,0 +1,76 @@
+//! Remove files and directories, previewing first.
+use std::path::{Path, PathBuf};
+
+use super::{absolute, clean, home, io};
+use crate::base::error::JtError;
+use crate::base::output::{Found, Global};
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// Files or directories
+    #[arg(required = true)]
+    paths: Vec<String>,
+    /// Remove directories and their contents
+    #[arg(short, long)]
+    recursive: bool,
+    /// Remove (without this it is only a preview)
+    #[arg(long)]
+    write: bool,
+}
+
+/// Refuse what no agent should delete: a drive root, `.git`, or anything
+/// holding the working directory, `--root` or the home folder.
+fn check(name: &str, path: &Path, g: &Global) -> Result<(), JtError> {
+    let full = absolute(path).map_err(|e| io("REMOVE", name, e))?;
+    let protected = [Some(PathBuf::from(".")), Some(g.root.clone()), home()];
+    let holds = protected
+        .iter()
+        .flatten()
+        .filter_map(|p| p.canonicalize().ok())
+        .any(|p| p.starts_with(&full));
+    if holds || full.parent().is_none() || full.file_name().is_some_and(|n| n == ".git") {
+        let msg = format!("{name} is protected; nothing was removed");
+        return Err(JtError::refused("PROTECTED", msg, "name the files inside it instead"));
+    }
+    Ok(())
+}
+
+pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
+    // Every target is checked before the first one is removed.
+    let mut targets = Vec::new();
+    for name in &args.paths {
+        if name.is_empty() {
+            return Err(JtError::usage("empty path", "name what to remove"));
+        }
+        let path = clean(&g.root.join(name));
+        let meta = path.symlink_metadata().map_err(|e| io("NOT_FOUND", name, e))?;
+        check(name, &path, g)?;
+        if meta.is_dir() && !args.recursive {
+            let msg = format!("{name} is a directory; nothing was removed");
+            return Err(JtError::refused(
+                "DIRECTORY",
+                msg,
+                "add -r to remove it with its contents",
+            ));
+        }
+        targets.push((name, path, meta));
+    }
+    let mut lines = Vec::new();
+    if !args.write {
+        lines.push(format!("{} to remove. Add --write to apply.", targets.len()));
+    }
+    for (name, path, meta) in targets {
+        if args.write {
+            // A link is removed itself; what it points to stays.
+            if meta.is_dir() {
+                std::fs::remove_dir_all(&path)
+            } else {
+                std::fs::remove_file(&path).or_else(|e| std::fs::remove_dir(&path).map_err(|_| e))
+            }
+            .map_err(|e| io("REMOVE", name, e))?;
+        }
+        let kind = if meta.is_dir() { "/" } else { "" };
+        lines.push(format!("{}{name}{kind}", if args.write { "removed " } else { "" }));
+    }
+    Ok(lines.into())
+}

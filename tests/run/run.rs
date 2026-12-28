@@ -51,3 +51,18 @@ fn zero_failures_are_not_errors() {
     );
     assert!(!o.contains("found 0 errors"), "{o}");
 }
+
+#[test]
+fn timeout_stops_the_whole_process_tree() {
+    let d = tmp(&[]);
+    let jt_path = env!("CARGO_BIN_EXE_jt");
+    let start = std::time::Instant::now();
+    // jt running jt running sleep: the grandchild must die too.
+    let (code, out, _) = jt(
+        d.path(),
+        &["run", "--timeout", "1", "--", jt_path, "run", "--", jt_path, "sleep", "30"],
+    );
+    assert_eq!(code, 124, "{out}");
+    assert!(out.contains("timed out"), "{out}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(10));
+}

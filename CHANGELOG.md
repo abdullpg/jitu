@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New commands `cp`, `mkdir`, `rm`, `info`, `size`, `ps`, `kill`, `up`.
+- `run --timeout` stops the program and what it started (exit 124).
 - New commands `wc` and `sleep`.
 - `grep` takes several paths.
 - The guide asks agents for one command per call.
