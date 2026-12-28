@@ -32,6 +32,8 @@ jt read src/main.rs:1-20 README.md
 jt sub old new src             preview a replacement
 jt sub old new src --write     apply it
 jt has cargo ~/.ssh/config      do they exist? never reads content
+jt wc src                        lines and bytes per file
+jt sleep 5                       same wait in every shell
 jt run -- cargo test           errors, warnings and tail only
 ```
 

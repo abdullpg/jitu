@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New commands `wc` and `sleep`.
 - `grep` takes several paths.
 - The guide asks agents for one command per call.
 

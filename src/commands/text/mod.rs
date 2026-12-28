@@ -2,3 +2,4 @@
 pub mod grep;
 pub mod read;
 pub mod sub;
+pub mod wc;

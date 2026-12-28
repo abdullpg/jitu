@@ -8,8 +8,8 @@ use crate::base::error::JtError;
 use crate::base::output::{emit, Found, Global};
 use crate::commands::fs::{find, has, ls};
 use crate::commands::meta::{help, init};
-use crate::commands::run;
-use crate::commands::text::{grep, read, sub};
+use crate::commands::run::{self, sleep};
+use crate::commands::text::{grep, read, sub, wc};
 
 #[derive(Parser)]
 #[command(
@@ -39,10 +39,14 @@ enum Command {
     Grep(grep::Args),
     /// Read files with line numbers
     Read(read::Args),
+    /// Count lines and bytes
+    Wc(wc::Args),
     /// Replace text (previews first)
     Sub(sub::Args),
     /// Usage summary
     Help(help::Args),
+    /// Wait some seconds
+    Sleep(sleep::Args),
     /// Add the jt guide to agent instruction files
     Init(init::Args),
     /// Run a program and show only what matters
@@ -56,6 +60,8 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Has(args) => has::run(args, g),
         Command::Grep(args) => grep::run(args, g),
         Command::Read(args) => read::run(args, g),
+        Command::Wc(args) => wc::run(args, g),
+        Command::Sleep(args) => sleep::run(args, g),
         Command::Sub(args) => sub::run(args, g),
         Command::Help(args) => help::run(args, g),
         Command::Init(args) => init::run(args, g),

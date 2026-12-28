@@ -1,4 +1,6 @@
 //! Run another program and keep only what matters from its output.
+pub mod sleep;
+
 use std::fs::File;
 use std::process::{Command, Stdio};
 
