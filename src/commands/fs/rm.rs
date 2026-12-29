@@ -1,7 +1,5 @@
 //! Remove files and directories, previewing first.
-use std::path::{Component, Path, PathBuf, Prefix};
-
-use super::{absolute, clean, home, io};
+use super::{clean, guard, io};
 use crate::base::error::JtError;
 use crate::base::output::{Found, Global};
 
@@ -18,37 +16,6 @@ pub struct Args {
     write: bool,
 }
 
-/// Refuse what no agent should delete: a drive root, `.git`, or anything
-/// holding the working directory, `--root` or the home folder.
-fn check(name: &str, path: &Path, g: &Global) -> Result<(), JtError> {
-    let full = absolute(path).map_err(|e| io("REMOVE", name, e))?;
-    let protected = [Some(PathBuf::from(".")), Some(g.root.clone()), home()];
-    let holds = protected
-        .iter()
-        .flatten()
-        .filter_map(|p| p.canonicalize().ok())
-        .any(|p| p.starts_with(&full));
-    // The same disk reached through a share does not compare equal, so a share
-    // path is only allowed while working on that share.
-    let share = |p: &Path| match p.components().next() {
-        Some(Component::Prefix(x)) => match x.kind() {
-            Prefix::UNC(host, name) | Prefix::VerbatimUNC(host, name) => {
-                Some((host.to_ascii_lowercase(), name.to_ascii_lowercase()))
-            }
-            _ => None,
-        },
-        _ => None,
-    };
-    let here = Path::new(".").canonicalize().ok();
-    let foreign = share(&full).is_some() && here.as_deref().and_then(share) != share(&full);
-    let in_git = full.components().any(|c| c.as_os_str().eq_ignore_ascii_case(".git"));
-    if holds || foreign || in_git || full.parent().is_none() {
-        let msg = format!("{name} is protected; nothing was removed");
-        return Err(JtError::refused("PROTECTED", msg, "name the files inside it instead"));
-    }
-    Ok(())
-}
-
 pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     // Every target is checked before the first one is removed.
     let mut targets = Vec::new();
@@ -58,7 +25,7 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
         }
         let path = clean(&g.root.join(name));
         let meta = path.symlink_metadata().map_err(|e| io("NOT_FOUND", name, e))?;
-        check(name, &path, g)?;
+        guard(name, &path, g, "removed")?;
         if meta.is_dir() && !args.recursive {
             let msg = format!("{name} is a directory; nothing was removed");
             return Err(JtError::refused(

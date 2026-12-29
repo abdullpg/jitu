@@ -6,11 +6,11 @@ use clap::{Parser, Subcommand};
 
 use crate::base::error::JtError;
 use crate::base::output::{emit, printable, Found, Global};
-use crate::commands::fs::{cp, find, has, info, ls, mkdir, rm, size};
-use crate::commands::meta::{help, hook, init};
+use crate::commands::fs::{cp, find, has, info, ls, mkdir, mv, rm, size};
+use crate::commands::meta::{help, hook, init, mcp};
 use crate::commands::proc::{kill, ps, sys, up};
 use crate::commands::run::{self, sleep};
-use crate::commands::text::{edit, grep, read, sub, wc};
+use crate::commands::text::{diff, edit, grep, read, sub, wc};
 
 #[derive(Parser)]
 #[command(
@@ -40,6 +40,8 @@ enum Command {
     Grep(grep::Args),
     /// Read files with line numbers
     Read(read::Args),
+    /// Unified diff between two files (exit 1 when they are equal)
+    Diff(diff::Args),
     /// Several exact replacements in one file (previews first)
     Edit(edit::Args),
     /// Count lines and bytes
@@ -48,6 +50,8 @@ enum Command {
     Sub(sub::Args),
     /// Copy files or directories
     Cp(cp::Args),
+    /// Move or rename files and directories
+    Mv(mv::Args),
     /// Make directories
     Mkdir(mkdir::Args),
     /// Remove files or directories (previews first)
@@ -72,6 +76,8 @@ enum Command {
     Hook(hook::Args),
     /// Add the jt guide to agent instruction files
     Init(init::Args),
+    /// MCP server on stdin/stdout for other agents
+    Mcp(mcp::Args),
     /// Run a program and show only what matters
     Run(run::Args),
 }
@@ -83,11 +89,13 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Has(args) => has::run(args, g),
         Command::Grep(args) => grep::run(args, g),
         Command::Read(args) => read::run(args, g),
+        Command::Diff(args) => diff::run(args, g),
         Command::Edit(args) => edit::run(args, g),
         Command::Wc(args) => wc::run(args, g),
         Command::Sleep(args) => sleep::run(args, g),
         Command::Sub(args) => sub::run(args, g),
         Command::Cp(args) => cp::run(args, g),
+        Command::Mv(args) => mv::run(args, g),
         Command::Mkdir(args) => mkdir::run(args, g),
         Command::Rm(args) => rm::run(args, g),
         Command::Info(args) => info::run(args, g),
@@ -99,6 +107,7 @@ fn dispatch(command: Command, g: &Global) -> Result<Found, JtError> {
         Command::Help(args) => help::run(args, g),
         Command::Hook(args) => hook::run(args, g),
         Command::Init(args) => init::run(args, g),
+        Command::Mcp(args) => mcp::run(args, g),
         Command::Run(args) => run::run(args, g),
     }
 }

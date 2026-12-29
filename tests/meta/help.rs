@@ -5,7 +5,9 @@ fn ai_help_is_short_and_complete() {
     let d = tmp(&[]);
     let (c, o, _) = jt(d.path(), &["help", "--ai"]);
     assert!(c == 0 && o.lines().count() < 60);
-    for w in ["ls", "find", "grep", "read", "sub", "--write", "--offset", "Exit"] {
+    for w in
+        ["ls", "find", "grep", "read", "diff", "mv", "mcp", "sub", "--write", "--offset", "Exit"]
+    {
         assert!(o.contains(w), "{w}");
     }
 }

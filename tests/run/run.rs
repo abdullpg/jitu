@@ -118,3 +118,38 @@ fn env_is_passed_to_the_program() {
     assert!(out.contains("a=b"), "{out}");
     assert_eq!(jt(d.path(), &[&["run", "--env", "nope", "--"], shell].concat()).0, 2);
 }
+
+#[test]
+fn clear_logs_only_removes_jt_run_logs_in_the_temp_folder() {
+    let d = tmp(&[]);
+    let t = tmp(&[("jt-run-old.log", b"x"), ("jt-run-new.log", b"y"), ("other.log", b"z")]);
+    let isolated = |args: &[&str]| {
+        std::process::Command::new(JT)
+            .args(args)
+            .current_dir(d.path())
+            .env("TMP", t.path())
+            .env("TEMP", t.path())
+            .env("TMPDIR", t.path())
+            .output()
+            .unwrap()
+    };
+    let out = isolated(&["run", "--clear-logs"]);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("removed 2 of 2 jt-run logs"));
+    assert!(!t.path().join("jt-run-old.log").exists());
+    assert!(!t.path().join("jt-run-new.log").exists());
+    assert!(t.path().join("other.log").exists(), "other files in the temp folder are kept");
+
+    // A normal run writes its log there; clearing again removes it.
+    let out = isolated(&["run", "--", JT, "--version"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    let created = std::fs::read_dir(t.path())
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("jt-run-"))
+        .count();
+    assert_eq!(created, 1);
+    let out = isolated(&["run", "--clear-logs"]);
+    assert!(String::from_utf8_lossy(&out.stdout).contains("removed 1 of 1"));
+    assert_eq!(isolated(&["run"]).status.code(), Some(2), "command is still required");
+}

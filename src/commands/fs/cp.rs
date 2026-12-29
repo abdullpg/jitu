@@ -1,32 +1,21 @@
 //! Copy files and directories without overwriting by accident.
 use std::path::{Path, PathBuf};
 
-use super::{absolute, clean, io};
+use super::{absolute, clean, io, same_file};
 use crate::base::error::JtError;
 use crate::base::output::{Found, Global};
 
 #[derive(clap::Args)]
 pub struct Args {
-    from: String,
+    pub(super) from: String,
     /// An existing directory receives the source inside it
-    to: String,
+    pub(super) to: String,
     /// Copy a directory and its contents
     #[arg(short, long)]
-    recursive: bool,
+    pub(super) recursive: bool,
     /// Overwrite existing files
     #[arg(short, long)]
-    force: bool,
-}
-
-fn same_file(a: &Path, b: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if let (Ok(a), Ok(b)) = (a.metadata(), b.metadata()) {
-            return (a.dev(), a.ino()) == (b.dev(), b.ino());
-        }
-    }
-    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+    pub(super) force: bool,
 }
 
 /// List what would be copied; links inside a directory are not followed.

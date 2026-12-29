@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (2026-12-29)
+
+- New commands `mv` (never overwrites without `--force`, copies then removes across disks) and `diff` (unified diff; exit 1 when the files are equal).
+- `jt mcp`: MCP server on stdin/stdout exposing file, text, process and run commands as tools; write tools keep their previews.
+- `grep` and `wc` scan files on several threads; output order is unchanged.
+- `read` streams files line by line, and a ranged read stops at its last line.
+- `run` prunes `jt-run-*.log` older than a day and gains `--clear-logs`.
+- `up` passes non-interactive agreement flags to winget.
+
 ## 0.3.0 (2026-12-28)
 
 - `sub` and `grep` accept text that starts with "-".

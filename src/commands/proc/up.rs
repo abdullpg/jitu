@@ -19,7 +19,18 @@ pub struct Args {
 type Manager = (&'static str, &'static [&'static str], &'static [&'static str]);
 
 const MANAGERS: &[Manager] = &[
-    ("winget", &["upgrade"], &["upgrade", "--exact", "--id"]),
+    (
+        "winget",
+        &["upgrade", "--accept-source-agreements"],
+        &[
+            "upgrade",
+            "--exact",
+            "--accept-source-agreements",
+            "--accept-package-agreements",
+            "--disable-interactivity",
+            "--id",
+        ],
+    ),
     ("brew", &["outdated"], &["upgrade"]),
     ("apt-get", &["-s", "upgrade"], &["install", "--only-upgrade", "--no-remove", "-y"]),
     ("dnf", &["check-update"], &["upgrade", "-y"]),

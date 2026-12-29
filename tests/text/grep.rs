@@ -47,3 +47,22 @@ fn exclude_drops_folders_and_files() {
     let args = ["grep", "hit", "--exclude", "locales", "--exclude", "*.md"];
     assert_eq!(jt(d.path(), &args).1, "src/a.ts:1: hit\n");
 }
+
+#[test]
+fn many_files_keep_order_and_limit() {
+    let files: Vec<(String, Vec<u8>)> =
+        (0..40).map(|i| (format!("f{i:02}.txt"), b"hit\n".to_vec())).collect();
+    let refs: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
+    let d = tmp(&refs);
+    let (code, out, _) = jt(d.path(), &["grep", "hit"]);
+    assert_eq!(code, 0);
+    let got: Vec<&str> = out.lines().collect();
+    assert_eq!(got.len(), 40);
+    assert!(got[0].starts_with("f00.txt:1: hit") && got[39].starts_with("f39.txt:1: hit"), "{out}");
+    // Past the limit, lines are still counted for "more".
+    let (code, out, _) = jt(d.path(), &["grep", "hit", "--limit", "5"]);
+    assert_eq!(code, 0);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 6, "{out}");
+    assert!(lines[4].starts_with("f04.txt") && lines[5].contains("... 35 more"), "{out}");
+}

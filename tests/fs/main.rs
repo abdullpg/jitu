@@ -6,4 +6,5 @@ mod find;
 mod has;
 mod info;
 mod ls;
+mod mv;
 mod rm;

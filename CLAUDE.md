@@ -25,14 +25,17 @@ jt has <program|path>...               exists? never reads content; exit 1 if mi
 jt grep <text> [path]... [-i] [-C N] [--files]
        [--glob G] [--exclude G]... [--regex]
 jt read <file>[:from[-to]]... [--tail N]   numbered lines
+jt diff <old> <new> [-C N]             unified diff; exit 1 when files are equal
 jt wc <path>...                        lines, bytes, name; total
 jt sub <old> <new> <path> [--write] [--expect N] [--glob G] [--regex]
        [--old-file F] [--new-file F]   F replaces that argument, "-" = stdin
-jt run [--tail N] [--timeout S] [--env A=1]... -- <program> [args]
-                                       only errors, warnings, tail; full log saved
+jt run [--tail N] [--timeout S] [--env A=1]... [--clear-logs] -- <program> [args]
+                                       only errors, warnings, tail; log kept a day,
+                                       --clear-logs removes all jt run logs
 jt edit <file> [--from F] [--write]    several edits, all or nothing; blocks on stdin:
                                        @@old, lines, @@new, lines, @@end
 jt cp <from> <to> [-r] [--force]       never overwrites without --force
+jt mv <from> <to> [--force]            move or rename; never overwrites without --force
 jt mkdir <dir>...                      parents included
 jt rm <path>... [-r] [--write]         previews until --write
 jt info <file>...                      text or binary, encoding, line endings
@@ -44,6 +47,7 @@ jt up [package]... [--write]           list outdated; upgrade the named ones
 jt sleep <seconds>                     wait, up to 3600
 jt init [--agent agents|claude|gemini|all] [--write] [--hook]
 jt hook                                Claude Code PreToolUse check (init --hook)
+jt mcp                                 MCP server on stdin/stdout; commands as tools
 
 Text is literal unless --regex (Rust regex; $1 or ${1} in <new>, $$ for $).
 sub only previews until --write. Use --expect N to guard the match count.

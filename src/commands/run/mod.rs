@@ -2,8 +2,9 @@
 pub mod sleep;
 
 use std::fs::File;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use regex::Regex;
 
@@ -23,9 +24,56 @@ pub struct Args {
     /// Set a variable for the program, NAME=value; repeatable
     #[arg(long)]
     env: Vec<String>,
+    /// Remove all saved jt run logs from the temp folder, then run if a command is given
+    #[arg(long)]
+    clear_logs: bool,
     /// Program and its arguments, after `--`
-    #[arg(required = true, last = true)]
+    #[arg(required_unless_present = "clear_logs", last = true)]
     command: Vec<String>,
+}
+
+const LOG_PREFIX: &str = "jt-run-";
+const LOG_MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Saved `jt run` logs in the temp folder. Nothing else there is touched.
+fn log_files() -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else { return Vec::new() };
+    entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with(LOG_PREFIX) && n.ends_with(".log"))
+        })
+        .collect()
+}
+
+fn expired(now: SystemTime, modified: SystemTime) -> bool {
+    now.duration_since(modified).is_ok_and(|age| age > LOG_MAX_AGE)
+}
+
+/// Drop logs older than a day so the temp folder does not grow forever.
+fn prune_logs() {
+    let now = SystemTime::now();
+    for path in log_files() {
+        let old = path
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .is_some_and(|modified| expired(now, modified));
+        if old {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+fn clear_logs() -> (usize, usize) {
+    let files = log_files();
+    let total = files.len();
+    let removed = files.into_iter().filter(|p| std::fs::remove_file(p).is_ok()).count();
+    (removed, total)
 }
 
 const NOTABLE: &str = concat!(
@@ -51,6 +99,17 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
+    let cleared = if args.clear_logs {
+        let (removed, total) = clear_logs();
+        let msg = format!("removed {removed} of {total} jt-run logs");
+        if args.command.is_empty() {
+            return Ok(Found { lines: vec![msg], exit: 0 });
+        }
+        Some(msg)
+    } else {
+        None
+    };
+    prune_logs();
     let fail = |e: std::io::Error| JtError::io("LOG", e.to_string(), "check the temp directory");
     let log = tempfile::Builder::new().prefix("jt-run-").suffix(".log").tempfile().map_err(fail)?;
     let (_, path) = log.keep().map_err(|e| fail(e.error))?;
@@ -109,7 +168,9 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
     // 124 is what `timeout` reports.
     let code = status.code().and_then(|c| u8::try_from(c).ok()).unwrap_or(1);
     let code = if timed_out { 124 } else { code };
-    let mut lines = vec![format!("exit {code} | {} lines | log: {}", all.len(), path.display())];
+    let mut lines = Vec::new();
+    lines.extend(cleared);
+    lines.push(format!("exit {code} | {} lines | log: {}", all.len(), path.display()));
     if timed_out {
         lines.push(format!("timed out after {}s", args.timeout.unwrap_or_default()));
     }
@@ -134,4 +195,17 @@ pub fn run(args: Args, g: &Global) -> Result<Found, JtError> {
         lines.extend(all[tail_from..].iter().map(|l| clip(l)));
     }
     Ok(Found { lines, exit: code })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn logs_expire_after_a_day() {
+        let now = SystemTime::now();
+        assert!(expired(now, now - Duration::from_secs(25 * 60 * 60)));
+        assert!(!expired(now, now - Duration::from_secs(60)));
+        assert!(!expired(now, now + Duration::from_secs(60)));
+    }
 }
